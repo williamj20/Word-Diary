@@ -1,14 +1,14 @@
 'use server';
 
-import { createClient } from '@supabase/supabase-js';
+import { logAuthError } from '@/lib/auth-errors';
 import { getEmailErrors, getPasswordErrors } from '@/lib/auth-forms';
-import createSupabaseServerClient from '@/lib/supabase/server';
 import {
   type ForgotPasswordState,
   type ResetPasswordState,
   RECOVERY_ERROR,
 } from '@/lib/password-recovery';
-import { logRecoveryError } from '@/lib/password-recovery-errors';
+import createSupabaseServerClient from '@/lib/supabase/server';
+import { createClient } from '@supabase/supabase-js';
 
 // These outcomes get the same response as an accepted request to keep account existence private.
 const recipientErrorCodes = [
@@ -38,7 +38,7 @@ export const requestPasswordReset = async (
 
   const { error } = await supabase.auth.resetPasswordForEmail(email);
   if (error) {
-    logRecoveryError('request', error);
+    logAuthError('recovery', 'request', error);
     if (!recipientErrorCodes.includes(error.code ?? '')) {
       return { status: 'error', message: RECOVERY_ERROR };
     }
@@ -64,7 +64,8 @@ export const resetPassword = async (
   const supabase = await createSupabaseServerClient();
   const { data, error: sessionError } = await supabase.auth.getUser();
   if (sessionError || !data.user || data.user.id !== expectedUserId) {
-    logRecoveryError(
+    logAuthError(
+      'recovery',
       'session',
       sessionError ??
         new Error('The current user does not match the password reset form.')
@@ -74,7 +75,7 @@ export const resetPassword = async (
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    logRecoveryError('update', error);
+    logAuthError('recovery', 'update', error);
     return {
       success: false,
       message:

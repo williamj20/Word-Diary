@@ -9,7 +9,7 @@ export const recoveryLinkMessages = {
     'Reset link verification is temporarily unavailable. Please wait a few minutes and reopen the link in your email, or request a new one below.',
 } as const;
 
-export type RecoveryLinkReason = keyof typeof recoveryLinkMessages;
+export type AuthLinkReason = keyof typeof recoveryLinkMessages;
 
 export interface ForgotPasswordState {
   status: 'idle' | 'sent' | 'error';

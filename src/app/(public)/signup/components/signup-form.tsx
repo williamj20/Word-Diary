@@ -48,7 +48,7 @@ const SignupForm = () => {
         editedFields.current.has(field)
       )
     );
-    const submittedEmailErrors = submittedState?.errors?.email;
+    const submittedEmailErrors = submittedState?.errors.email;
     // Keep a submitted email error only until the user edits that email
     // After an edit, client validation takes over
     if (submittedEmailErrors && !editedFields.current.has('email')) {
@@ -99,7 +99,7 @@ const SignupForm = () => {
             name="email"
             type="email"
             autoComplete="email"
-            defaultValue={submittedState?.fields?.email ?? ''}
+            defaultValue={submittedState?.fields.email ?? ''}
             readOnly={isPending}
           />
           {errors?.email && (

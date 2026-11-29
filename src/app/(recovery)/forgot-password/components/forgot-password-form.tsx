@@ -1,17 +1,19 @@
 'use client';
 
+import ResendButton from '@/components/resend-button';
+import { useResendCooldown } from '@/hooks/use-resend-cooldown';
 import { requestPasswordReset } from '@/lib/actions/password-recovery';
+import { logAuthError } from '@/lib/auth-errors';
 import {
   type ForgotPasswordState,
   RECOVERY_ERROR,
 } from '@/lib/password-recovery';
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useState } from 'react';
 
 const ForgotPasswordForm = ({ linkMessage }: { linkMessage?: string }) => {
   const [email, setEmail] = useState('');
-  const [deadline, setDeadline] = useState(0);
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const { deadline, remainingSeconds, startCooldown } = useResendCooldown();
 
   const submit = async (
     previousState: ForgotPasswordState,
@@ -20,8 +22,7 @@ const ForgotPasswordForm = ({ linkMessage }: { linkMessage?: string }) => {
     try {
       const nextState = await requestPasswordReset(previousState, formData);
       if (nextState.status === 'sent') {
-        setDeadline(Date.now() + 60_000);
-        setRemainingSeconds(60);
+        startCooldown();
         const url = new URL(window.location.href);
         url.searchParams.delete('reason');
         window.history.replaceState(null, '', url);
@@ -29,33 +30,12 @@ const ForgotPasswordForm = ({ linkMessage }: { linkMessage?: string }) => {
       return nextState;
     } catch (error) {
       // A failed browser-to-action request never confirms that mail was sent.
-      console.error('Password recovery request failed', error);
+      logAuthError('recovery', 'request', error);
       return { status: 'error', message: RECOVERY_ERROR };
     }
   };
 
   const [state, action, isPending] = useActionState(submit, { status: 'idle' });
-
-  useEffect(() => {
-    if (!deadline) {
-      return;
-    }
-    const updateCountdown = () => {
-      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setRemainingSeconds(seconds);
-      if (seconds === 0) {
-        clearInterval(interval);
-      }
-    };
-    const interval = setInterval(updateCountdown, 1000);
-
-    // Background tabs can pause timers. Recompute from the deadline on return.
-    document.addEventListener('visibilitychange', updateCountdown);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', updateCountdown);
-    };
-  }, [deadline]);
 
   return (
     <form
@@ -109,18 +89,11 @@ const ForgotPasswordForm = ({ linkMessage }: { linkMessage?: string }) => {
             {state.message}
           </p>
         )}
-        <button
-          disabled={isPending || remainingSeconds > 0}
-          className="action-button action-button-primary w-full px-4 py-3 text-base"
-        >
-          {isPending
-            ? 'Requesting link…'
-            : remainingSeconds > 0
-              ? `Resend in ${remainingSeconds}s`
-              : deadline
-                ? 'Resend reset link'
-                : 'Send reset link'}
-        </button>
+        <ResendButton
+          label={deadline ? 'Resend reset link' : 'Send reset link'}
+          isPending={isPending}
+          remainingSeconds={remainingSeconds}
+        />
         <p className="auth-switch-text">
           <Link href="/login" className="auth-switch-link">
             Back to log in

@@ -2,6 +2,8 @@ import z from 'zod';
 
 const EmailSchema = z.email({ error: 'Please enter a valid email.' });
 
+export const RESEND_COOLDOWN_SECONDS = 60;
+
 export const PasswordFormSchema = z
   .object({
     password: z
@@ -51,20 +53,15 @@ export const getSignupErrors = (
 };
 
 export type SignupFormState =
-  | {
-      fields?: {
-        email?: string;
-      };
-      errors?: SignupErrors;
-      message?: string;
-    }
+  | { fields: { email: string }; errors: SignupErrors }
   | undefined;
 
 export type LoginFormState =
-  | {
-      fields?: {
-        email?: string;
-      };
-      errors?: string[];
-    }
+  | { fields: { email: string }; errors: string[] }
   | undefined;
+
+export type ResendConfirmationResult =
+  | { status: 'sent' | 'throttled' | 'error'; message: string }
+  | { status: 'cooldown'; remainingSeconds: number };
+
+export type ResendConfirmationState = ResendConfirmationResult | undefined;

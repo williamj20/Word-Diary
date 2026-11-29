@@ -1,6 +1,7 @@
 'use client';
 
 import { resetPassword } from '@/lib/actions/password-recovery';
+import { logAuthError } from '@/lib/auth-errors';
 import { getPasswordErrors } from '@/lib/auth-forms';
 import {
   type ResetPasswordState,
@@ -33,7 +34,7 @@ const ResetPasswordForm = ({ expectedUserId }: { expectedUserId: string }) => {
       return nextState;
     } catch (error) {
       // The mutation may have reached the server. Let the user retry explicitly.
-      console.error('Password recovery update failed', error);
+      logAuthError('recovery', 'update', error);
       return { success: false, message: RECOVERY_ERROR };
     }
   };

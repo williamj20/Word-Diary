@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Confirm your Word Diary email</title>
+  </head>
+  <body>
+    <h1>Word Diary</h1>
+    <p>Confirm your email to sign in and set up your Word Diary profile.</p>
+    <p>
+      <a
+        href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email"
+        >Confirm email</a
+      >
+    </p>
+    <p>If you didn’t sign up for Word Diary, you can ignore this email.</p>
+  </body>
+</html>

@@ -25,7 +25,7 @@ const LoginForm = () => {
             type="email"
             autoComplete="email"
             readOnly={isPending}
-            defaultValue={state?.fields?.email ?? ''}
+            defaultValue={state?.fields.email ?? ''}
           />
         </div>
         <div>
@@ -60,9 +60,11 @@ const LoginForm = () => {
             </Link>
           </p>
         </div>
-        {state?.errors && (
-          <p className="error-message mt-2">Invalid login credentials.</p>
-        )}
+        {state?.errors.map(message => (
+          <p key={message} className="error-message mt-2">
+            {message}
+          </p>
+        ))}
         <button
           disabled={isPending}
           className="action-button action-button-primary w-full px-4 py-3 text-base"

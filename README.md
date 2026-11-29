@@ -1,25 +1,6 @@
 ## Getting Started
 
-Install dependencies with `npm install`, start local Supabase, and configure the environment variables described below.
-
-The development server runs with webpack to resolve hot reload issues with the global CSS file:
-
-```
-npm run dev
-```
-
-## Environment Variables
-
-Set these variables in `.env.local`:
-
-```
-DICTIONARY_API_KEY
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-DATABASE_URL
-```
-
-## Supabase CLI
+Install dependencies with `npm ci`.
 
 This project uses Supabase for authentication and for a PostgreSQL database. Its configuration and migrations are already tracked in `supabase/`.
 
@@ -29,12 +10,30 @@ With Docker running, start the local Supabase stack:
 npm run db:start
 ```
 
-Then, inspect the local connection details:
+Configure `.env.local` as described in [Environment Variables](#environment-variables), then start the development server, which runs webpack to resolve hot reload issues with the global CSS file:
+
+```
+npm run dev
+```
+
+## Environment Variables
+
+Create `.env.local` in the repository root. Run the following command to get the Supabase env variables:
 
 ```
 npx supabase status
 ```
 
-Use the PostgreSQL connection URL for `DATABASE_URL`, the project/API URL for `NEXT_PUBLIC_SUPABASE_URL`, and the publishable key for `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set `DICTIONARY_API_KEY` separately using your dictionary API key.
+```
+DICTIONARY_API_KEY // Merriam-Webster API key
+NEXT_PUBLIC_SUPABASE_URL  // Project URL
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY // Publishable key
+DATABASE_URL // Database URL
+CONFIRMATION_COOKIE_SIGNING_KEY
+```
 
-To connect to the hosted project, use its connection details instead. Keep local and production credentials separate.
+`CONFIRMATION_COOKIE_SIGNING_KEY` signs the cookies that allow confirmation emails to be resent. Run the following command once to obtain a value for`CONFIRMATION_COOKIE_SIGNING_KEY`.
+
+```sh
+openssl rand -hex 32
+```

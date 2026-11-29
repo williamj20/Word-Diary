@@ -21,12 +21,12 @@ export const requireProfileIsCreatedIfLoggedIn = async () => {
   return profile;
 };
 
-// For protected pages: send signed-out visitors to signup and signed-in users
+// For protected pages: send signed-out visitors to sign in and signed-in users
 // without a profile to onboarding. Returns a profile if access is allowed.
 export const requireSignedInProfile = async () => {
   const profile = await requireProfileIsCreatedIfLoggedIn();
   if (!profile) {
-    redirect('/signup');
+    redirect('/login');
   }
   return profile;
 };

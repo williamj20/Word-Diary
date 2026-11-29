@@ -1,9 +1,7 @@
-import type { RecoveryLinkReason } from '@/lib/password-recovery';
-import { logRecoveryError } from '@/lib/password-recovery-errors';
+import { logAuthError } from '@/lib/auth-errors';
+import type { AuthLinkReason } from '@/lib/password-recovery';
 import createSupabaseServerClient from '@/lib/supabase/server';
 import { NextResponse, type NextRequest } from 'next/server';
-
-export const dynamic = 'force-dynamic';
 
 export const GET = async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
@@ -12,7 +10,10 @@ export const GET = async (request: NextRequest) => {
   const redirectTo = request.nextUrl.clone();
   const headers = { 'Cache-Control': 'private, no-store' };
 
-  const redirectToPath = (pathname: string, reason?: RecoveryLinkReason) => {
+  const redirectToPath = (
+    pathname: string,
+    reason?: AuthLinkReason | 'signed-in'
+  ) => {
     redirectTo.pathname = pathname;
     redirectTo.search = '';
     if (reason) {
@@ -21,24 +22,36 @@ export const GET = async (request: NextRequest) => {
     return NextResponse.redirect(redirectTo, { headers });
   };
 
-  if (tokenHash && type === 'recovery') {
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type,
-    });
-
-    if (error) {
-      logRecoveryError('verify', error);
-      const reason =
-        error.code === 'otp_expired'
-          ? 'invalid-link'
-          : 'verification-unavailable';
-      return redirectToPath('/forgot-password', reason);
-    }
-
-    return redirectToPath('/reset-password');
+  const errorPath = type === 'email' ? '/confirm-email' : '/forgot-password';
+  if (!tokenHash || (type !== 'email' && type !== 'recovery')) {
+    return redirectToPath(errorPath, 'invalid-link');
   }
 
-  return redirectToPath('/forgot-password', 'invalid-link');
+  const supabase = await createSupabaseServerClient();
+  if (type === 'email') {
+    const { data, error } = await supabase.auth.getClaims();
+    if (error) {
+      logAuthError(type, 'session', error);
+      return redirectToPath(errorPath, 'verification-unavailable');
+    }
+    if (data) {
+      return redirectToPath(errorPath, 'signed-in');
+    }
+  }
+
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type,
+  });
+
+  if (error?.code === 'otp_expired') {
+    return redirectToPath(errorPath, 'invalid-link');
+  } else if (error) {
+    logAuthError(type, 'verify', error);
+    return redirectToPath(errorPath, 'verification-unavailable');
+  }
+
+  return redirectToPath(
+    type === 'email' ? '/onboarding/profile' : '/reset-password'
+  );
 };
