@@ -10,3 +10,12 @@ export interface ProfilePageData extends Profile {
   followingCount: number;
   viewerFollowStatus: 'pending' | 'accepted' | null;
 }
+
+export type ProfileSearchResult =
+  | { status: 'too-short' }
+  | { status: 'invalid' }
+  | {
+      status: 'ready';
+      profiles: Pick<Profile, 'displayName' | 'username'>[];
+      hasMoreMatches: boolean;
+    };

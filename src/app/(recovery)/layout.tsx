@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 const RecoveryLayout = ({ children }: { children: React.ReactNode }) => (
   <>
-    <AppHeader showAuthenticatedControls={false} />
+    <AppHeader />
     <main className="flex items-center justify-center pb-8">{children}</main>
   </>
 );

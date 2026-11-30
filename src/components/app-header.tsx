@@ -2,15 +2,15 @@ import HeaderNavLink from '@/components/header-nav-link';
 import AccountMenu from '@/components/account-menu';
 import MobileHeaderMenu from '@/components/mobile-header-menu';
 import { getCurrentProfile } from '@/lib/data';
-import { BookMarked, BookOpenText, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpenText, Sparkles, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 
 const AppHeader = async ({
-  showAuthenticatedControls,
+  showNavigation = false,
 }: {
-  showAuthenticatedControls: boolean;
+  showNavigation?: boolean;
 }) => {
-  const profile = showAuthenticatedControls ? await getCurrentProfile() : null;
+  const profile = showNavigation ? await getCurrentProfile() : null;
   const profileHref = profile && `/profile/${profile.username}`;
   const diaryHref = profile && `/diary/${profile.username}`;
 
@@ -20,7 +20,9 @@ const AppHeader = async ({
         className={
           profileHref
             ? 'grid grid-cols-[minmax(max-content,1fr)_auto] items-center gap-3 md:grid-cols-[minmax(max-content,1fr)_max-content_minmax(max-content,1fr)] md:gap-4'
-            : 'flex justify-center'
+            : showNavigation
+              ? 'flex items-center justify-between gap-3'
+              : 'flex justify-center'
         }
       >
         <Link
@@ -43,15 +45,29 @@ const AppHeader = async ({
           <MobileHeaderMenu profileHref={profileHref} diaryHref={diaryHref} />
         )}
 
-        {diaryHref && (
-          <nav className="hidden min-w-max justify-center gap-2 md:flex md:justify-self-center">
-            <HeaderNavLink href="/diary" section={diaryHref}>
-              <BookMarked className="h-3.5 w-3.5" />
-              Diary
-            </HeaderNavLink>
-            <HeaderNavLink href="/flashcards" section="/flashcards">
-              <Sparkles className="h-3.5 w-3.5" />
-              Flashcards
+        {showNavigation && (
+          <nav
+            className={
+              diaryHref
+                ? 'hidden min-w-max justify-center gap-2 md:flex md:justify-self-center'
+                : 'flex'
+            }
+          >
+            {diaryHref && (
+              <>
+                <HeaderNavLink href="/diary" section={diaryHref}>
+                  <BookMarked className="h-3.5 w-3.5" />
+                  Diary
+                </HeaderNavLink>
+                <HeaderNavLink href="/flashcards" section="/flashcards">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Flashcards
+                </HeaderNavLink>
+              </>
+            )}
+            <HeaderNavLink href="/profiles" section="/profiles">
+              <UsersRound />
+              Find profiles
             </HeaderNavLink>
           </nav>
         )}

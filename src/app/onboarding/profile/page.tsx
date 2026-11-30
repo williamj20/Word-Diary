@@ -13,7 +13,7 @@ const ProfileSetupPage = async () => {
 
   return (
     <>
-      <AppHeader showAuthenticatedControls={false} />
+      <AppHeader />
       <main className="mx-auto w-full min-w-min max-w-3xl pb-8">
         <ProfileForm />
       </main>

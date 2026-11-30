@@ -1,9 +1,16 @@
 'use client';
 
-import { logout } from '@/lib/actions/auth';
-import { BookMarked, LogOut, Menu, Sparkles, UserRound } from 'lucide-react';
 import HeaderNavLink from '@/components/header-nav-link';
 import { useHeaderMenu } from '@/hooks/use-header-menu';
+import { logout } from '@/lib/actions/auth';
+import {
+  BookMarked,
+  LogOut,
+  Menu,
+  Sparkles,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
 
 const MobileHeaderMenu = ({
   profileHref,
@@ -47,6 +54,15 @@ const MobileHeaderMenu = ({
         >
           <Sparkles />
           Flashcards
+        </HeaderNavLink>
+        <HeaderNavLink
+          href="/profiles"
+          section="/profiles"
+          inMenu
+          onClick={closeMenu}
+        >
+          <UsersRound />
+          Find profiles
         </HeaderNavLink>
         <form action={logout} onSubmit={closeMenu}>
           <button type="submit" className="header-menu-item">

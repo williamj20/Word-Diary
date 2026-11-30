@@ -22,7 +22,7 @@ const ConfirmEmailPage = async ({
 
   return (
     <>
-      <AppHeader showAuthenticatedControls={false} />
+      <AppHeader />
       <main className="flex items-center justify-center pb-8">
         <section className="auth-form">
           <h2 className="text-2xl font-semibold sm:text-3xl">

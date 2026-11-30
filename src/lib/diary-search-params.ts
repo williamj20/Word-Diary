@@ -3,14 +3,14 @@ export interface DiarySearchParams {
   page?: string | string[];
 }
 
-const getFirstValue = (value?: string | string[]) =>
+export const getFirstSearchParam = (value?: string | string[]) =>
   (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
 
 export const getDiarySearchParams = (params: DiarySearchParams = {}) => {
-  const page = Number(getFirstValue(params.page));
+  const page = Number(getFirstSearchParam(params.page));
 
   return {
-    query: getFirstValue(params.q),
+    query: getFirstSearchParam(params.q),
     currentPage: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 };

@@ -1,4 +1,8 @@
-import type { Profile, ProfilePageData } from '@/types/profile';
+import type {
+  Profile,
+  ProfilePageData,
+  ProfileSearchResult,
+} from '@/types/profile';
 import { WordDefinitionSchema } from '@/lib/word';
 import type {
   UserWordListEntry,
@@ -10,6 +14,7 @@ import { getCurrentUser } from '@/lib/session';
 import { cache } from 'react';
 
 export const ENTRIES_PER_PAGE = 6;
+const PROFILE_RESULT_LIMIT = 10;
 
 interface WordLookupRow extends WordDefinition {
   isInUserList: boolean;
@@ -103,6 +108,34 @@ const meaningJson = () => sql`jsonb_build_object(
 // escape character so user-entered `\`, `%`, and `_` are matched literally.
 const escapeLikePattern = (value: string): string =>
   value.replace(/[\\%_]/g, character => `\\${character}`);
+
+export const searchProfiles = async (
+  query: string
+): Promise<ProfileSearchResult> => {
+  const prefix = query.trim().replace(/^@/, '');
+  if (prefix.length < 2) {
+    return { status: 'too-short' };
+  }
+  if (!/^[a-zA-Z0-9_]{2,30}$/.test(prefix)) {
+    return { status: 'invalid' };
+  }
+
+  // Handles are stored in lowercase. In C order an exact handle sorts before
+  // every longer handle with that prefix, using the same index for both steps.
+  const pattern = `${escapeLikePattern(prefix.toLowerCase())}%`;
+  const matches = await sql<Pick<Profile, 'displayName' | 'username'>[]>`
+    select display_name as "displayName", username
+    from public.profiles
+    where username collate "C" like ${pattern}
+    order by username collate "C"
+    limit ${PROFILE_RESULT_LIMIT + 1}
+  `;
+  return {
+    status: 'ready',
+    profiles: matches.slice(0, PROFILE_RESULT_LIMIT),
+    hasMoreMatches: matches.length > PROFILE_RESULT_LIMIT,
+  };
+};
 
 // EXISTS keeps a word with multiple matching sources from appearing twice.
 const savedWordPredicate = (query: string) => {

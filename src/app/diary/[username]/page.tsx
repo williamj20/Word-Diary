@@ -1,8 +1,8 @@
 import AddWordModal from '@/app/diary/components/add-word-modal';
 import Pagination from '@/app/diary/components/pagination';
-import SavedWordsSearch from '@/app/diary/components/saved-words-search';
 import WordList from '@/app/diary/components/word-list';
 import WordListSkeleton from '@/app/diary/components/word-list-skeleton';
+import SearchField from '@/components/search-field';
 import {
   ENTRIES_PER_PAGE,
   getProfileByUsername,
@@ -90,7 +90,7 @@ const DiaryPage = async ({
                     isOwnDiary && 'col-start-2'
                   )}
                 >
-                  <SavedWordsSearch key={profile.id} />
+                  <SearchField key={profile.id} label="Search" />
                 </div>
               </Suspense>
               {isOwnDiary ? (

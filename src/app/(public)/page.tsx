@@ -63,6 +63,14 @@ const LandingPage = async () => {
               </Link>
             )}
           </div>
+          {!profile && (
+            <Link
+              href="/profiles"
+              className="auth-switch-link text-sm sm:text-base"
+            >
+              Find profiles
+            </Link>
+          )}
         </div>
       </section>
 

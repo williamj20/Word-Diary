@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
+import { catchError, type ErrorInfo } from 'next/error';
+import { type ComponentType, useEffect } from 'react';
+
+// Next.js places the segment's built-in error boundary below its layout.
+export const RouteLayoutBoundary = catchError(
+  ({ fallback: Fallback }: { fallback: ComponentType<ErrorInfo> }, info) => (
+    <Fallback {...info} />
+  )
+);
 
 const RouteError = ({
   error,
