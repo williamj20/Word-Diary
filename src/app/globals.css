@@ -116,12 +116,8 @@ body {
     @apply h-4 w-4 shrink-0;
   }
 
-  /* Word dialogs: the panel stays within the viewport; only the content scrolls.
-     Keep close controls outside the content and set panel width inline. */
-  .word-modal-backdrop {
-    @apply fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/60 p-3 sm:p-4;
-  }
-
+  /* Modal callers set the dialog width. The panel limits the height and keeps
+     the close control outside the scrollable content. */
   .word-modal-panel {
     @apply relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full overflow-hidden rounded-[2rem] border p-4 pr-1 sm:max-h-[calc(100dvh-2rem)] sm:p-6 sm:pr-2;
     border-color: var(--brass);

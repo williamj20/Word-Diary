@@ -1,5 +1,6 @@
 'use client';
 
+import Modal from '@/components/modal';
 import type { ConnectionList, ProfileConnectionsPage } from '@/types/profile';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
@@ -160,28 +161,13 @@ const ConnectionsDialog = ({
   onSelect: (tabId: ConnectionList) => void;
   onClose: () => void;
 }) => {
-  const dialog = useRef<HTMLDialogElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      onCancel={event => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={event => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-      className="m-auto w-[calc(100%-2.75rem)] max-w-lg min-w-[min(5rem,100%)] overflow-visible rounded-[2rem] bg-transparent backdrop:bg-[var(--ink)]/60"
+    <Modal
+      ariaLabel={`Followers and following for @${username}`}
+      className="w-[calc(100%-2.75rem)] max-w-lg min-w-[min(5rem,100%)]"
+      onClose={onClose}
     >
       <div className="word-modal-panel h-80 px-[clamp(min(1rem,8%),6.25%_-_0.5rem,1.5rem)] min-[32rem]:h-96 sm:h-[32rem] [@media(height<24rem)]:py-1">
         <div className="z-10 order-last -ml-8 flex shrink-0 self-start bg-[var(--paper-card)]">
@@ -234,7 +220,7 @@ const ConnectionsDialog = ({
           </div>
         </div>
       </div>
-    </dialog>
+    </Modal>
   );
 };
 
