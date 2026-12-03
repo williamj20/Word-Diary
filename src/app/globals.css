@@ -134,7 +134,8 @@ body {
 
   .word-modal-inner {
     /* Subtract mobile gutters, panel borders and padding, and the close button. */
-    min-width: calc(var(--app-min-width) - 4.875rem);
+    --word-modal-content-min: calc(var(--app-min-width) - 4.875rem);
+    min-width: var(--word-modal-content-min);
   }
 
   .word-modal-close {

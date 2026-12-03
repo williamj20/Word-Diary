@@ -4,6 +4,7 @@ import {
 } from '@/app/profiles/components/profile-search-panel';
 import { searchProfiles } from '@/lib/data';
 import { getFirstSearchParam } from '@/lib/diary-search-params';
+import { ArrowRight } from 'lucide-react';
 import { Suspense } from 'react';
 
 const ProfileSearchResults = async ({ query }: { query: string }) => {
@@ -32,11 +33,20 @@ const ProfileSearchResults = async ({ query }: { query: string }) => {
               <h3 className="text-xl font-semibold wrap-anywhere text-[var(--ink)] sm:text-2xl">
                 {displayName}
               </h3>
-              <p className="mt-1 whitespace-nowrap text-xs font-semibold text-[var(--sage-dark)] sm:text-sm">
+              <ViewProfileLink
+                username={username}
+                className="auth-switch-link mt-1 block w-fit whitespace-nowrap text-xs font-semibold sm:text-sm"
+              >
                 @{username}
-              </p>
+              </ViewProfileLink>
             </div>
-            <ViewProfileLink username={username} />
+            <ViewProfileLink
+              username={username}
+              className="action-button action-button-secondary px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-[var(--sage-dark)]"
+            >
+              View profile<span className="sr-only"> for @{username}</span>
+              <ArrowRight />
+            </ViewProfileLink>
           </li>
         ))}
       </ul>

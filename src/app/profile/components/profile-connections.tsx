@@ -1,0 +1,280 @@
+'use client';
+
+import type { ConnectionList, ProfileConnectionsPage } from '@/types/profile';
+import clsx from 'clsx';
+import { X } from 'lucide-react';
+import Link from 'next/link';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+const tabs = [
+  { id: 'followers', label: 'Followers' },
+  { id: 'following', label: 'Following' },
+] as const;
+
+interface ConnectionRowsProps {
+  username: string;
+  selectedTab: ConnectionList;
+  scroller: RefObject<HTMLDivElement | null>;
+  onNavigate: () => void;
+}
+
+type ListState = ProfileConnectionsPage & {
+  status: 'loading' | 'ready' | 'error';
+};
+
+const ConnectionRows = ({
+  username,
+  selectedTab,
+  scroller,
+  onNavigate,
+}: ConnectionRowsProps) => {
+  const [{ profiles, nextCursor, status }, setPage] = useState<ListState>({
+    profiles: [],
+    nextCursor: null,
+    status: 'loading',
+  });
+  const loadBatch = useCallback(() => {
+    setPage(page => ({ ...page, status: 'loading' }));
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'loading') {
+      return;
+    }
+    const controller = new AbortController();
+    const fetchBatch = async () => {
+      try {
+        const search = new URLSearchParams({ list: selectedTab });
+        if (nextCursor) {
+          search.set('cursor', nextCursor);
+        }
+        const response = await fetch(
+          `/api/profiles/${username}/connections?${search}`,
+          {
+            signal: controller.signal,
+            cache: 'no-store',
+          }
+        );
+        if (!response.ok) {
+          throw new Error('Could not load connections.');
+        }
+        const batch: ProfileConnectionsPage = await response.json();
+        if (!controller.signal.aborted) {
+          setPage(page => ({
+            profiles: [...page.profiles, ...batch.profiles],
+            nextCursor: batch.nextCursor,
+            status: 'ready',
+          }));
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setPage(page => ({ ...page, status: 'error' }));
+        }
+      }
+    };
+    void fetchBatch();
+    return () => controller.abort();
+  }, [username, selectedTab, nextCursor, status]);
+
+  const observeNextBatch = useCallback(
+    (sentinel: HTMLDivElement | null) => {
+      if (!sentinel) {
+        return;
+      }
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            observer.disconnect();
+            loadBatch();
+          }
+        },
+        { root: scroller.current, rootMargin: '0px 0px 120px' }
+      );
+      observer.observe(sentinel);
+      return () => observer.disconnect();
+    },
+    [loadBatch, scroller]
+  );
+
+  return (
+    <>
+      {profiles.length > 0 && (
+        <ul className="divide-y divide-[var(--paper-muted)]">
+          {profiles.map(({ id, username: connectionUsername, displayName }) => (
+            <li key={id} className="py-3">
+              <p className="wrap-anywhere font-semibold text-[var(--ink)]">
+                {displayName}
+              </p>
+              <Link
+                href={`/profile/${connectionUsername}`}
+                prefetch={false}
+                onNavigate={onNavigate}
+                className="auth-switch-link whitespace-nowrap text-xs font-semibold sm:text-sm"
+              >
+                @{connectionUsername}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {status === 'ready' && profiles.length === 0 && (
+        <p className="py-5">
+          {selectedTab === 'followers'
+            ? 'No followers yet'
+            : 'Not following anyone yet.'}
+        </p>
+      )}
+      {status === 'error' && (
+        <div className="py-4">
+          <p className="error-message mb-3">Could not load {selectedTab}.</p>
+          <button
+            type="button"
+            className="action-button action-button-secondary"
+            onClick={loadBatch}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {status === 'ready' && nextCursor && (
+        <div ref={observeNextBatch} className="h-px" />
+      )}
+    </>
+  );
+};
+
+const ConnectionsDialog = ({
+  username,
+  selectedTab,
+  onSelect,
+  onClose,
+}: {
+  username: string;
+  selectedTab: ConnectionList;
+  onSelect: (tabId: ConnectionList) => void;
+  onClose: () => void;
+}) => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+      className="m-auto w-[calc(100%-2.75rem)] max-w-lg min-w-[min(5rem,100%)] overflow-visible rounded-[2rem] bg-transparent backdrop:bg-[var(--ink)]/60"
+    >
+      <div className="word-modal-panel h-80 px-[clamp(min(1rem,8%),6.25%_-_0.5rem,1.5rem)] min-[32rem]:h-96 sm:h-[32rem] [@media(height<24rem)]:py-1">
+        <div className="z-10 order-last -ml-8 flex shrink-0 self-start bg-[var(--paper-card)]">
+          <button type="button" className="word-modal-close" onClick={onClose}>
+            <X />
+            <span className="sr-only">Close</span>
+          </button>
+        </div>
+        <div
+          ref={scroller}
+          className="word-modal-content scrollbar-none @container [@media(min-height:24rem)]:scroll-pt-22"
+        >
+          <div className="word-modal-inner text-sm text-[var(--ink-muted)] sm:text-base">
+            <div className="top-0 min-w-max bg-[var(--paper-card)] [@media(min-height:24rem)]:sticky">
+              <h3 className="pr-8 text-xs/8 font-semibold whitespace-nowrap text-[var(--sage-dark)] sm:text-sm/8">
+                @{username}
+              </h3>
+              <div className="sticky left-0 mt-2 flex w-[100cqi] min-w-max justify-center">
+                <div className="flex w-[clamp(12rem,12rem+3*(100cqi-var(--word-modal-content-min)),100%)] shrink-0 border-b border-[var(--paper-muted)] text-[clamp(0.875rem,3.5cqi,1rem)]">
+                  {tabs.map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        if (selectedTab !== tab.id) {
+                          scroller.current?.scrollTo(0, 0);
+                          onSelect(tab.id);
+                        }
+                      }}
+                      className={clsx(
+                        'flex-1 border-b-2 px-3 py-2 font-semibold transition-colors duration-100 hover:bg-[var(--paper)] active:bg-[var(--paper)] active:duration-0',
+                        selectedTab === tab.id
+                          ? 'border-[var(--sage-dark)] text-[var(--sage-dark)]'
+                          : 'border-transparent'
+                      )}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <ConnectionRows
+              key={selectedTab}
+              username={username}
+              selectedTab={selectedTab}
+              scroller={scroller}
+              onNavigate={onClose}
+            />
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+};
+
+const ProfileConnections = ({
+  username,
+  followerCount,
+  followingCount,
+}: {
+  username: string;
+  followerCount: number;
+  followingCount: number;
+}) => {
+  const [selectedTab, setSelectedTab] = useState<ConnectionList | null>(null);
+
+  return (
+    <>
+      <div className="mt-1 flex gap-4 whitespace-nowrap text-sm text-[var(--ink-muted)] sm:text-base">
+        {tabs.map(tab => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setSelectedTab(tab.id)}
+            className="py-1 underline decoration-[var(--brass)] underline-offset-4 transition-colors duration-100 hover:text-[var(--sage-dark)] active:text-[var(--sage-dark)] active:duration-0"
+          >
+            {tab.id === 'followers'
+              ? `${followerCount} ${followerCount === 1 ? 'follower' : 'followers'}`
+              : `${followingCount} following`}
+          </button>
+        ))}
+      </div>
+      {selectedTab && (
+        <ConnectionsDialog
+          username={username}
+          selectedTab={selectedTab}
+          onSelect={setSelectedTab}
+          onClose={() => setSelectedTab(null)}
+        />
+      )}
+    </>
+  );
+};
+
+export default ProfileConnections;

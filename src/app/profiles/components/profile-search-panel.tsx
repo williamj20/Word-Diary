@@ -2,25 +2,32 @@
 
 import { SearchInput } from '@/components/search-field';
 import { useDebouncedSearch } from '@/hooks/use-debounced-search';
-import { ArrowRight, UsersRound } from 'lucide-react';
+import { UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import { createContext, type ReactNode, useContext } from 'react';
 
 const CancelProfileSearch = createContext<(() => void) | undefined>(undefined);
 
-export function ViewProfileLink({ username }: { username: string }) {
+export const ViewProfileLink = ({
+  username,
+  className,
+  children,
+}: {
+  username: string;
+  className: string;
+  children: ReactNode;
+}) => {
   const cancelSearch = useContext(CancelProfileSearch);
   return (
     <Link
       href={`/profile/${username}`}
       onNavigate={cancelSearch}
-      className="action-button action-button-secondary px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-[var(--sage-dark)]"
+      className={className}
     >
-      View profile<span className="sr-only"> for @{username}</span>
-      <ArrowRight />
+      {children}
     </Link>
   );
-}
+};
 
 export function ProfileSearchPanel({ children }: { children: ReactNode }) {
   const { inputProps, cancelSearch } = useDebouncedSearch();

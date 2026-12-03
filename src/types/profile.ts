@@ -11,6 +11,13 @@ export interface ProfilePageData extends Profile {
   viewerFollowStatus: 'pending' | 'accepted' | null;
 }
 
+export type ConnectionList = 'followers' | 'following';
+
+export interface ProfileConnectionsPage {
+  profiles: Pick<Profile, 'id' | 'displayName' | 'username'>[];
+  nextCursor: string | null;
+}
+
 export type ProfileSearchResult =
   | { status: 'too-short' }
   | { status: 'invalid' }

@@ -2,6 +2,7 @@ import { BookMarked, Mail, Pencil, UserRound } from 'lucide-react';
 import Link from 'next/link';
 
 import FollowButton from '@/app/profile/components/follow-button';
+import ProfileConnections from '@/app/profile/components/profile-connections';
 import type { ProfilePageData } from '@/types/profile';
 
 interface ProfileCardProps {
@@ -33,13 +34,12 @@ const ProfileCard = ({ profile, viewer }: ProfileCardProps) => {
           <p className="mt-1 whitespace-nowrap text-sm font-semibold text-[var(--sage-dark)] sm:text-base">
             @{profile.username}
           </p>
-          <p className="mt-2 flex gap-4 whitespace-nowrap text-sm text-[var(--ink-muted)] sm:text-base">
-            <span>
-              {profile.followerCount}{' '}
-              {profile.followerCount === 1 ? 'follower' : 'followers'}
-            </span>
-            <span>{profile.followingCount} following</span>
-          </p>
+          <ProfileConnections
+            key={profile.username}
+            username={profile.username}
+            followerCount={profile.followerCount}
+            followingCount={profile.followingCount}
+          />
         </div>
 
         <div className="mt-5 grid grid-cols-[auto_1fr] items-start justify-items-start gap-x-3 sm:mt-6">

@@ -1,5 +1,7 @@
 import type {
+  ConnectionList,
   Profile,
+  ProfileConnectionsPage,
   ProfilePageData,
   ProfileSearchResult,
 } from '@/types/profile';
@@ -15,6 +17,9 @@ import { cache } from 'react';
 
 export const ENTRIES_PER_PAGE = 6;
 const PROFILE_RESULT_LIMIT = 10;
+const CONNECTIONS_PER_PAGE = 25;
+
+type ConnectionCursor = [acceptedAt: string, relatedProfileId: string];
 
 interface WordLookupRow extends WordDefinition {
   isInUserList: boolean;
@@ -89,6 +94,48 @@ export const getProfilePageByUsername = async (
   `;
 
   return profile ?? null;
+};
+
+export const getProfileConnections = async (
+  profileId: string,
+  list: ConnectionList,
+  cursor?: ConnectionCursor
+): Promise<ProfileConnectionsPage> => {
+  const [ownerColumn, relatedColumn] =
+    list === 'followers'
+      ? [sql`f.followed_id`, sql`f.follower_id`]
+      : [sql`f.follower_id`, sql`f.followed_id`];
+  // Bind the JSON timestamp as text so PostgreSQL compares all six fractional digits.
+  const beforeCursor = cursor
+    ? sql`and (f.accepted_at, ${relatedColumn}) < (${cursor[0]}::text::timestamptz, ${cursor[1]}::uuid)`
+    : sql``;
+  const rows = await sql<
+    (Pick<Profile, 'id' | 'displayName' | 'username'> & {
+      cursor: ConnectionCursor;
+    })[]
+  >`
+    select p.id, p.display_name as "displayName", p.username,
+      json_build_array(f.accepted_at, ${relatedColumn}) as cursor
+    from public.profile_follows f
+    join public.profiles p on p.id = ${relatedColumn}
+    where ${ownerColumn} = ${profileId}::uuid and f.status = 'accepted'
+      ${beforeCursor}
+    order by f.accepted_at desc, ${relatedColumn} desc
+    limit ${CONNECTIONS_PER_PAGE + 1}
+  `;
+  return {
+    profiles: rows
+      .slice(0, CONNECTIONS_PER_PAGE)
+      .map(({ id, displayName, username }) => ({
+        id,
+        displayName,
+        username,
+      })),
+    nextCursor:
+      rows.length > CONNECTIONS_PER_PAGE
+        ? rows[CONNECTIONS_PER_PAGE - 1].cursor.join('~')
+        : null,
+  };
 };
 
 // One projection serves lookup, public diaries and flashcards.
