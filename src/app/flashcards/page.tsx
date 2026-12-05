@@ -17,7 +17,7 @@ const shuffleWords = (words: WordDefinition[]) => {
 };
 
 const FlashcardsPage = async () => {
-  await requireSignedInProfile();
+  await requireSignedInProfile('/flashcards');
   const words = await getFlashcardDeck();
 
   if (words.length === 0) {

@@ -7,6 +7,7 @@ const usernameRoute = (prefix: string) => (pathname: string) =>
     .success;
 
 const signInRedirectRoutes: ((pathname: string) => boolean)[] = [
+  pathname => pathname === '/flashcards',
   usernameRoute('/profile/'),
   usernameRoute('/diary/'),
 ];
@@ -27,5 +28,5 @@ export const getSignInHref = (pathname: string) => {
   const redirectTo = getRedirectTo(pathname);
   return redirectTo === '/'
     ? '/signin'
-    : { pathname: '/signin', query: { redirectTo } };
+    : `/signin?redirectTo=${encodeURIComponent(redirectTo)}`;
 };
