@@ -8,6 +8,7 @@ import {
 } from '@/lib/auth-forms';
 import createSupabaseServerClient from '@/lib/supabase/server';
 import { getCurrentProfile } from '@/lib/data';
+import { getRedirectTo } from '@/lib/redirect-to';
 import {
   getEmailConfirmationRequest,
   rememberEmailConfirmationRequest,
@@ -50,6 +51,7 @@ export const signup = async (
 };
 
 export const login = async (
+  redirectTo: string,
   _state: LoginFormState,
   formData: FormData
 ): Promise<LoginFormState> => {
@@ -77,7 +79,7 @@ export const login = async (
     return { fields: { email }, errors: [message] };
   }
   const profile = await getCurrentProfile();
-  redirect(profile ? '/diary' : '/onboarding/profile');
+  redirect(profile ? getRedirectTo(redirectTo) : '/onboarding/profile');
 };
 
 export const resendPendingSignupConfirmation = async (

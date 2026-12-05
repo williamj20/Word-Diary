@@ -5,8 +5,11 @@ import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
-const LoginForm = () => {
-  const [state, action, isPending] = useActionState(login, undefined);
+const LoginForm = ({ redirectTo }: { redirectTo: string }) => {
+  const [state, action, isPending] = useActionState(
+    login.bind(null, redirectTo),
+    undefined
+  );
   const [showPassword, setShowPassword] = useState(false);
 
   const togglePasswordVisibility = () => setShowPassword(prev => !prev);

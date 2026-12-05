@@ -1,15 +1,16 @@
 import ResendConfirmationForm from '@/app/(public)/check-email/components/resend-confirmation-form';
-import { redirectToDiaryIfLoggedIn } from '@/lib/auth';
+import { redirectIfLoggedIn } from '@/lib/auth';
 import { getEmailConfirmationRequest } from '@/lib/confirmation-request';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 const CheckEmailPage = async () => {
+  await redirectIfLoggedIn();
+
   const request = await getEmailConfirmationRequest();
   if (!request) {
     redirect('/login');
   }
-  await redirectToDiaryIfLoggedIn();
 
   return (
     <main className="flex items-center justify-center">

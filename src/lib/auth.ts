@@ -31,11 +31,10 @@ export const requireSignedInProfile = async () => {
   return profile;
 };
 
-// For login/signup pages: allow signed-out visitors to stay. Send signed-in
-// users to their diary if they have a profile, or to onboarding otherwise.
-export const redirectToDiaryIfLoggedIn = async () => {
+// Visitors with a profile can return directly to their destination.
+export const redirectIfLoggedIn = async (redirectTo = '/diary') => {
   const profile = await requireProfileIsCreatedIfLoggedIn();
   if (profile) {
-    redirect('/diary');
+    redirect(redirectTo);
   }
 };

@@ -2,12 +2,14 @@
 
 import AddWordDefinition from '@/app/diary/components/add-word-definition';
 import WordModal from '@/app/diary/components/word-modal';
+import { getLoginHref } from '@/lib/redirect-to';
 import type {
   WordLookupResponse,
   WordLookupSuggestionsResponse,
 } from '@/types/word';
 import { ExternalLink, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 
 const keycapClass =
@@ -25,6 +27,7 @@ const autofocusSearch = (input: HTMLInputElement | null) => {
 };
 
 const WordLookupDialog = ({ onClose }: { onClose: () => void }) => {
+  const pathname = usePathname();
   const [word, setWord] = useState('');
   const [error, setError] = useState<ReactNode>('');
   const [isSearching, setIsSearching] = useState(false);
@@ -79,7 +82,7 @@ const WordLookupDialog = ({ onClose }: { onClose: () => void }) => {
           setError(
             <>
               Your session has expired.{' '}
-              <Link href="/login" className="auth-switch-link">
+              <Link href={getLoginHref(pathname)} className="auth-switch-link">
                 Log in
               </Link>{' '}
               again to look up words.

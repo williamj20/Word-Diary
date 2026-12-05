@@ -1,12 +1,14 @@
 import LoginForm from '@/app/(public)/login/components/login-form';
-import { redirectToDiaryIfLoggedIn } from '@/lib/auth';
+import { redirectIfLoggedIn } from '@/lib/auth';
+import { getRedirectTo } from '@/lib/redirect-to';
 
-const LoginPage = async () => {
-  await redirectToDiaryIfLoggedIn();
+const LoginPage = async ({ searchParams }: PageProps<'/login'>) => {
+  const redirectTo = getRedirectTo((await searchParams).redirectTo);
+  await redirectIfLoggedIn(redirectTo);
 
   return (
     <main className="flex items-center justify-center">
-      <LoginForm />
+      <LoginForm redirectTo={redirectTo} />
     </main>
   );
 };

@@ -1,7 +1,7 @@
 import HeaderNavLink from '@/components/header-nav-link';
-import AccountMenu from '@/components/account-menu';
-import MobileHeaderMenu from '@/components/mobile-header-menu';
+import HeaderMenu from '@/components/header-menu';
 import { getCurrentProfile } from '@/lib/data';
+import { getCurrentUser } from '@/lib/session';
 import { BookMarked, BookOpenText, Sparkles, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 
@@ -11,14 +11,14 @@ const AppHeader = async ({
   showNavigation?: boolean;
 }) => {
   const profile = showNavigation ? await getCurrentProfile() : null;
-  const profileHref = profile && `/profile/${profile.username}`;
-  const diaryHref = profile && `/diary/${profile.username}`;
+  const needsProfile =
+    showNavigation && !profile && Boolean((await getCurrentUser()).user);
 
   return (
     <header className="mx-auto mb-8 mt-1 max-w-7xl sm:mb-10">
       <div
         className={
-          profileHref
+          profile
             ? 'grid grid-cols-[minmax(max-content,1fr)_auto] items-center gap-3 md:grid-cols-[minmax(max-content,1fr)_max-content_minmax(max-content,1fr)] md:gap-4'
             : showNavigation
               ? 'flex items-center justify-between gap-3'
@@ -32,7 +32,7 @@ const AppHeader = async ({
           <BookOpenText className="h-5 w-5 shrink-0 sm:h-8 sm:w-8 lg:h-10 lg:w-10" />
           <h1
             className={
-              profileHref
+              showNavigation
                 ? 'text-4xl font-semibold whitespace-nowrap text-[var(--ink)] md:text-[2rem] lg:text-[2.75rem]'
                 : 'text-4xl font-semibold whitespace-nowrap text-[var(--ink)] sm:text-[2.75rem]'
             }
@@ -41,30 +41,16 @@ const AppHeader = async ({
           </h1>
         </Link>
 
-        {profileHref && diaryHref && (
-          <MobileHeaderMenu profileHref={profileHref} diaryHref={diaryHref} />
-        )}
-
-        {showNavigation && (
-          <nav
-            className={
-              diaryHref
-                ? 'hidden min-w-max justify-center gap-2 md:flex md:justify-self-center'
-                : 'flex'
-            }
-          >
-            {diaryHref && (
-              <>
-                <HeaderNavLink href="/diary" section={diaryHref}>
-                  <BookMarked className="h-3.5 w-3.5" />
-                  Diary
-                </HeaderNavLink>
-                <HeaderNavLink href="/flashcards" section="/flashcards">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Flashcards
-                </HeaderNavLink>
-              </>
-            )}
+        {profile && (
+          <nav className="hidden min-w-max justify-center gap-2 md:flex md:justify-self-center">
+            <HeaderNavLink href="/diary" section={`/diary/${profile.username}`}>
+              <BookMarked className="h-3.5 w-3.5" />
+              Diary
+            </HeaderNavLink>
+            <HeaderNavLink href="/flashcards" section="/flashcards">
+              <Sparkles className="h-3.5 w-3.5" />
+              Flashcards
+            </HeaderNavLink>
             <HeaderNavLink href="/profiles" section="/profiles">
               <UsersRound />
               Find profiles
@@ -72,10 +58,11 @@ const AppHeader = async ({
           </nav>
         )}
 
-        {profileHref && (
-          <div className="hidden justify-center md:flex md:justify-self-end">
-            <AccountMenu profileHref={profileHref} />
-          </div>
+        {showNavigation && (
+          <HeaderMenu
+            username={profile?.username}
+            needsProfile={needsProfile}
+          />
         )}
       </div>
     </header>

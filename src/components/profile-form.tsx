@@ -5,10 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useActionState, useState } from 'react';
 
 import { logout } from '@/lib/actions/auth';
-import {
-  createCurrentProfile,
-  updateCurrentProfile,
-} from '@/lib/actions/profile';
 import type { ProfileFormFields, ProfileFormState } from '@/lib/profile';
 import type { Profile } from '@/types/profile';
 
@@ -26,7 +22,16 @@ const FieldErrors = ({ errors }: { errors?: string[] }) => {
   );
 };
 
-const ProfileForm = ({ profile }: { profile?: Profile }) => {
+const ProfileForm = ({
+  profile,
+  saveAction,
+}: {
+  profile?: Profile;
+  saveAction: (
+    state: ProfileFormState,
+    formData: FormData
+  ) => Promise<ProfileFormState>;
+}) => {
   const router = useRouter();
   const isCreating = !profile;
   const initialFields = profile ?? { displayName: '', username: '' };
@@ -35,10 +40,7 @@ const ProfileForm = ({ profile }: { profile?: Profile }) => {
   };
   const [draftFields, setDraftFields] =
     useState<ProfileFormFields>(initialFields);
-  const [state, action, isPending] = useActionState(
-    isCreating ? createCurrentProfile : updateCurrentProfile,
-    initialState
-  );
+  const [state, action, isPending] = useActionState(saveAction, initialState);
 
   return (
     <section className="profile-panel">

@@ -1,4 +1,5 @@
-import { requireProfileIsCreatedIfLoggedIn } from '@/lib/auth';
+import { getCurrentProfile } from '@/lib/data';
+import { getCurrentUser } from '@/lib/session';
 import { BookMarked, Search } from 'lucide-react';
 import Link from 'next/link';
 
@@ -20,9 +21,20 @@ const featureCards = [
 ];
 
 const LandingPage = async () => {
-  const profile = await requireProfileIsCreatedIfLoggedIn();
-  const primaryHref = profile ? '/diary' : '/signup';
-  const primaryLabel = profile ? 'Go To Your Diary' : 'Start Your Diary';
+  const [{ user }, profile] = await Promise.all([
+    getCurrentUser(),
+    getCurrentProfile(),
+  ]);
+  let primaryHref = '/signup';
+  let primaryLabel = 'Start Your Diary';
+
+  if (profile) {
+    primaryHref = '/diary';
+    primaryLabel = 'Go To Your Diary';
+  } else if (user) {
+    primaryHref = '/onboarding/profile';
+    primaryLabel = 'Finish Profile';
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-0 sm:gap-10 sm:px-4 lg:gap-14 lg:px-8">
@@ -54,7 +66,7 @@ const LandingPage = async () => {
             >
               {primaryLabel}
             </Link>
-            {!profile && (
+            {!user && (
               <Link
                 href="/login"
                 className="action-button action-button-secondary text-base sm:px-7 sm:py-3 sm:text-lg"
@@ -63,14 +75,6 @@ const LandingPage = async () => {
               </Link>
             )}
           </div>
-          {!profile && (
-            <Link
-              href="/profiles"
-              className="auth-switch-link text-sm sm:text-base"
-            >
-              Find profiles
-            </Link>
-          )}
         </div>
       </section>
 
