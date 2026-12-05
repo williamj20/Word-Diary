@@ -2,7 +2,7 @@
 
 import {
   getSignupErrors,
-  type LoginFormState,
+  type SignInFormState,
   type ResendConfirmationResult,
   type SignupFormState,
 } from '@/lib/auth-forms';
@@ -50,11 +50,11 @@ export const signup = async (
   redirect('/onboarding/profile');
 };
 
-export const login = async (
+export const signIn = async (
   redirectTo: string,
-  _state: LoginFormState,
+  _state: SignInFormState,
   formData: FormData
-): Promise<LoginFormState> => {
+): Promise<SignInFormState> => {
   const supabase = await createSupabaseServerClient();
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password'));
@@ -70,11 +70,11 @@ export const login = async (
     redirect('/check-email');
   }
   if (error) {
-    let message = 'Invalid login credentials.';
+    let message = 'Invalid sign-in credentials.';
     if (error.status === 429) {
-      message = 'Too many login attempts. Please wait before trying again.';
+      message = 'Too many sign-in attempts. Please wait before trying again.';
     } else if (!error.status || error.status >= 500) {
-      message = 'Unable to log in right now. Please try again.';
+      message = 'Unable to sign in right now. Please try again.';
     }
     return { fields: { email }, errors: [message] };
   }
@@ -90,7 +90,7 @@ export const resendPendingSignupConfirmation = async (
   if (!request || request.id !== requestId) {
     return {
       status: 'error',
-      message: 'Please log in again to request a confirmation email.',
+      message: 'Please sign in again to request a confirmation email.',
     };
   }
   if (request.remainingSeconds > 0) {

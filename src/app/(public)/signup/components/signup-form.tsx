@@ -187,8 +187,8 @@ const SignupForm = () => {
         </button>
         <p className="auth-switch-text">
           Already have an account?{' '}
-          <Link href="/login" className="auth-switch-link">
-            Log in
+          <Link href="/signin" className="auth-switch-link">
+            Sign in
           </Link>
         </p>
       </div>

@@ -3,7 +3,7 @@
 import HeaderNavLink from '@/components/header-nav-link';
 import { useHeaderMenu } from '@/hooks/use-header-menu';
 import { logout } from '@/lib/actions/auth';
-import { getLoginHref } from '@/lib/redirect-to';
+import { getSignInHref } from '@/lib/redirect-to';
 import {
   BookMarked,
   LogIn,
@@ -20,7 +20,7 @@ const GuestSignInLink = ({ closeMenu }: { closeMenu: () => void }) => {
   const pathname = usePathname();
   return (
     <Link
-      href={getLoginHref(pathname)}
+      href={getSignInHref(pathname)}
       className="header-menu-item"
       onClick={closeMenu}
     >

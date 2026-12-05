@@ -2,7 +2,7 @@
 
 import AddWordDefinition from '@/app/diary/components/add-word-definition';
 import WordModal from '@/app/diary/components/word-modal';
-import { getLoginHref } from '@/lib/redirect-to';
+import { getSignInHref } from '@/lib/redirect-to';
 import type {
   WordLookupResponse,
   WordLookupSuggestionsResponse,
@@ -82,8 +82,8 @@ const WordLookupDialog = ({ onClose }: { onClose: () => void }) => {
           setError(
             <>
               Your session has expired.{' '}
-              <Link href={getLoginHref(pathname)} className="auth-switch-link">
-                Log in
+              <Link href={getSignInHref(pathname)} className="auth-switch-link">
+                Sign in
               </Link>{' '}
               again to look up words.
             </>

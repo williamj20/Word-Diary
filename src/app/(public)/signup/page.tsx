@@ -1,8 +1,8 @@
 import SignupForm from '@/app/(public)/signup/components/signup-form';
-import { redirectIfLoggedIn } from '@/lib/auth';
+import { redirectIfSignedIn } from '@/lib/auth';
 
 const SignupPage = async () => {
-  await redirectIfLoggedIn();
+  await redirectIfSignedIn();
 
   return (
     <main className="flex items-center justify-center">

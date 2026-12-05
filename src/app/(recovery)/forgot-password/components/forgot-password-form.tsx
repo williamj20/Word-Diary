@@ -95,8 +95,8 @@ const ForgotPasswordForm = ({ linkMessage }: { linkMessage?: string }) => {
           remainingSeconds={remainingSeconds}
         />
         <p className="auth-switch-text">
-          <Link href="/login" className="auth-switch-link">
-            Back to log in
+          <Link href="/signin" className="auth-switch-link">
+            Back to sign in
           </Link>
         </p>
       </div>

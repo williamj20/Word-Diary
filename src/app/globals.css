@@ -64,7 +64,7 @@ body {
     background: var(--paper);
   }
 
-  /* Login/signup form surface and field spacing. */
+  /* Sign-in/signup form surface and field spacing. */
   .auth-form {
     @apply w-full max-w-md rounded-[2rem] border p-5 sm:p-8;
     background: var(--paper-card);
@@ -148,7 +148,7 @@ body {
     @apply h-4 w-4 sm:h-5 sm:w-5;
   }
 
-  /* Prompts linking between login and signup. */
+  /* Prompts linking between sign-in and signup. */
   .auth-switch-text {
     @apply text-center text-sm sm:text-base;
     color: var(--ink-muted);

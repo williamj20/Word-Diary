@@ -1,15 +1,15 @@
 import ResendConfirmationForm from '@/app/(public)/check-email/components/resend-confirmation-form';
-import { redirectIfLoggedIn } from '@/lib/auth';
+import { redirectIfSignedIn } from '@/lib/auth';
 import { getEmailConfirmationRequest } from '@/lib/confirmation-request';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 const CheckEmailPage = async () => {
-  await redirectIfLoggedIn();
+  await redirectIfSignedIn();
 
   const request = await getEmailConfirmationRequest();
   if (!request) {
-    redirect('/login');
+    redirect('/signin');
   }
 
   return (
@@ -31,8 +31,8 @@ const CheckEmailPage = async () => {
             initialCooldownSeconds={request.remainingSeconds}
           />
           <p className="auth-switch-text">
-            <Link href="/login" className="auth-switch-link">
-              Back to log in
+            <Link href="/signin" className="auth-switch-link">
+              Back to sign in
             </Link>
           </p>
         </div>

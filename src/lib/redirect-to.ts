@@ -23,9 +23,9 @@ export const getRedirectTo = (value: unknown): string => {
     : '/';
 };
 
-export const getLoginHref = (pathname: string) => {
+export const getSignInHref = (pathname: string) => {
   const redirectTo = getRedirectTo(pathname);
   return redirectTo === '/'
-    ? '/login'
-    : { pathname: '/login', query: { redirectTo } };
+    ? '/signin'
+    : { pathname: '/signin', query: { redirectTo } };
 };

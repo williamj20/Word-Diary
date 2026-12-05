@@ -34,7 +34,7 @@ const setSignedCookie = async (
   const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
   const signature = signRequest(payload).toString('base64url');
   (await cookies()).set(name, `${payload}.${signature}`, {
-    // Both /login and /check-email need the active request and its cooldown.
+    // Both /signin and /check-email need the active request and its cooldown.
     path: '/',
     maxAge,
     httpOnly: true,
@@ -73,7 +73,7 @@ const readSignedCookie = <T>(
   }
 };
 
-// The active email address can receive resends for ten minutes after signup or login.
+// The active email address can receive resends for ten minutes after signup or sign-in.
 export const rememberEmailConfirmationRequest = async (
   email: string,
   { startCooldown = false }: { startCooldown?: boolean } = {}

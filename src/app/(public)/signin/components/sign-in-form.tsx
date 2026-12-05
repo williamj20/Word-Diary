@@ -1,13 +1,13 @@
 'use client';
 
-import { login } from '@/lib/actions/auth';
+import { signIn } from '@/lib/actions/auth';
 import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
-const LoginForm = ({ redirectTo }: { redirectTo: string }) => {
+const SignInForm = ({ redirectTo }: { redirectTo: string }) => {
   const [state, action, isPending] = useActionState(
-    login.bind(null, redirectTo),
+    signIn.bind(null, redirectTo),
     undefined
   );
   const [showPassword, setShowPassword] = useState(false);
@@ -72,7 +72,7 @@ const LoginForm = ({ redirectTo }: { redirectTo: string }) => {
           disabled={isPending}
           className="action-button action-button-primary w-full px-4 py-3 text-base"
         >
-          {isPending ? 'Logging in…' : 'Log In'}
+          {isPending ? 'Signing in…' : 'Sign In'}
         </button>
         <p className="auth-switch-text">
           Need to create an account?{' '}
@@ -85,4 +85,4 @@ const LoginForm = ({ redirectTo }: { redirectTo: string }) => {
   );
 };
 
-export default LoginForm;
+export default SignInForm;

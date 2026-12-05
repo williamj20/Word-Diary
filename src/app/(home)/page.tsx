@@ -68,10 +68,10 @@ const LandingPage = async () => {
             </Link>
             {!user && (
               <Link
-                href="/login"
+                href="/signin"
                 className="action-button action-button-secondary text-base sm:px-7 sm:py-3 sm:text-lg"
               >
-                Log In
+                Sign In
               </Link>
             )}
           </div>

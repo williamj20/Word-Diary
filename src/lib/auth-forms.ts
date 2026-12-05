@@ -56,7 +56,7 @@ export type SignupFormState =
   | { fields: { email: string }; errors: SignupErrors }
   | undefined;
 
-export type LoginFormState =
+export type SignInFormState =
   | { fields: { email: string }; errors: string[] }
   | undefined;
 

@@ -2,11 +2,11 @@ import AppHeader from '@/components/app-header';
 import ProfileForm from '@/components/profile-form';
 import { createCurrentProfile } from '@/lib/actions/profile';
 import { getCurrentProfile } from '@/lib/data';
-import { redirectToSignupIfNotLoggedIn } from '@/lib/auth';
+import { redirectToSignupIfNotSignedIn } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 
 const ProfileSetupPage = async () => {
-  await redirectToSignupIfNotLoggedIn();
+  await redirectToSignupIfNotSignedIn();
   const profile = await getCurrentProfile();
   if (profile) {
     redirect('/diary');
