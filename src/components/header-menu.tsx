@@ -9,6 +9,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Settings,
   Sparkles,
   UserRound,
   UsersRound,
@@ -95,12 +96,23 @@ const HeaderMenu = ({
           </HeaderNavLink>
         </div>
         {username ? (
-          <form action={logout} onSubmit={closeMenu}>
-            <button type="submit" className="header-menu-item">
-              <LogOut />
-              Sign out
-            </button>
-          </form>
+          <>
+            <HeaderNavLink
+              href="/settings"
+              section="/settings"
+              inMenu
+              onClick={closeMenu}
+            >
+              <Settings />
+              Settings
+            </HeaderNavLink>
+            <form action={logout} onSubmit={closeMenu}>
+              <button type="submit" className="header-menu-item">
+                <LogOut />
+                Sign out
+              </button>
+            </form>
+          </>
         ) : needsProfile ? (
           <Link
             href="/onboarding/profile"

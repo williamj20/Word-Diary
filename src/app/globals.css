@@ -95,9 +95,10 @@ body {
     border-color: var(--sage);
   }
 
-  /* Header dropdown surface and rows; place the panel inside a relative wrapper. */
+  /* Place the dropdown inside a relative wrapper. Reserve room for the header
+     and gap so the menu can scroll within a short viewport. */
   .header-menu-panel {
-    @apply absolute right-0 z-20 mt-2 w-44 rounded-2xl border p-1.5 shadow-sm;
+    @apply absolute right-0 z-20 mt-2 max-h-[calc(100dvh-4rem)] w-44 overflow-y-auto rounded-2xl border p-1.5 shadow-sm;
     border-color: var(--brass);
     background: var(--paper-card);
   }

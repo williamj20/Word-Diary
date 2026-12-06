@@ -1,10 +1,15 @@
 'use client';
 
+import clsx from 'clsx';
 import { LogOut, Pencil, Save, UserRound, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useActionState, useState } from 'react';
 
 import { logout } from '@/lib/actions/auth';
+import {
+  createCurrentProfile,
+  updateCurrentProfile,
+} from '@/lib/actions/profile';
 import type { ProfileFormFields, ProfileFormState } from '@/lib/profile';
 import type { Profile } from '@/types/profile';
 
@@ -22,16 +27,7 @@ const FieldErrors = ({ errors }: { errors?: string[] }) => {
   );
 };
 
-const ProfileForm = ({
-  profile,
-  saveAction,
-}: {
-  profile?: Profile;
-  saveAction: (
-    state: ProfileFormState,
-    formData: FormData
-  ) => Promise<ProfileFormState>;
-}) => {
+const ProfileForm = ({ profile }: { profile?: Profile }) => {
   const router = useRouter();
   const isCreating = !profile;
   const initialFields = profile ?? { displayName: '', username: '' };
@@ -40,7 +36,10 @@ const ProfileForm = ({
   };
   const [draftFields, setDraftFields] =
     useState<ProfileFormFields>(initialFields);
-  const [state, action, isPending] = useActionState(saveAction, initialState);
+  const [state, action, isPending] = useActionState(
+    isCreating ? createCurrentProfile : updateCurrentProfile,
+    initialState
+  );
 
   return (
     <section className="profile-panel">
@@ -54,7 +53,12 @@ const ProfileForm = ({
             )}
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-[var(--ink)] sm:text-xl">
+            <h2
+              className={clsx(
+                'font-semibold text-[var(--ink)]',
+                isCreating ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'
+              )}
+            >
               {isCreating ? 'Create your profile' : 'Edit your profile'}
             </h2>
           </div>
@@ -155,7 +159,7 @@ const ProfileForm = ({
               <button
                 type="button"
                 disabled={isPending}
-                onClick={() => router.replace(`/profile/${profile.username}`)}
+                onClick={() => router.replace('/settings')}
                 className="action-button action-button-secondary"
               >
                 <X />

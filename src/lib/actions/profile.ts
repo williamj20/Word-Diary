@@ -100,9 +100,7 @@ const saveProfile = async (
   }
 
   revalidatePath('/', 'layout');
-  redirect(
-    mode === 'create' ? '/diary' : `/profile/${validatedFields.data.username}`
-  );
+  redirect(mode === 'create' ? '/diary' : '/settings');
 };
 
 export const createCurrentProfile = async (

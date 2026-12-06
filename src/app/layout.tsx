@@ -20,7 +20,7 @@ const RootLayout = ({
   return (
     <html lang="en">
       <body className={`${literata.variable} antialiased`}>
-        <div className="scrollbar-none overflow-x-auto">
+        <div className="scrollbar-none min-h-dvh overflow-x-auto">
           <div className="mx-auto w-fit min-w-[max(100%,var(--app-min-width))] px-3">
             {children}
           </div>

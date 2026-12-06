@@ -1,4 +1,4 @@
-import { BookMarked, Mail, Pencil, UserRound } from 'lucide-react';
+import { BookMarked, Mail, UserRound } from 'lucide-react';
 import Link from 'next/link';
 
 import FollowButton from '@/app/profile/components/follow-button';
@@ -60,25 +60,16 @@ const ProfileCard = ({ profile, viewer }: ProfileCardProps) => {
         </div>
 
         {isOwnProfile && (
-          <div className="mt-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 rounded-2xl border border-[var(--paper-muted)] bg-[var(--paper)] px-4 py-3">
-              <Mail className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
-              <div>
-                <p className="text-[0.625rem] font-bold uppercase text-[var(--ink-muted)] sm:text-xs">
-                  Email
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-sm font-semibold text-[var(--ink)]">
-                  {viewer.email ?? 'Email unavailable'}
-                </p>
-              </div>
+          <div className="mt-8 flex w-fit items-center gap-3 rounded-2xl border border-[var(--paper-muted)] bg-[var(--paper)] px-4 py-3">
+            <Mail className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
+            <div>
+              <p className="text-[0.625rem] font-bold uppercase text-[var(--ink-muted)] sm:text-xs">
+                Email
+              </p>
+              <p className="mt-0.5 whitespace-nowrap text-sm font-semibold text-[var(--ink)]">
+                {viewer.email ?? 'Email unavailable'}
+              </p>
             </div>
-            <Link
-              href="/profile/edit"
-              className="action-button action-button-secondary"
-            >
-              <Pencil />
-              Edit
-            </Link>
           </div>
         )}
       </div>

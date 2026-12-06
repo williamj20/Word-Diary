@@ -8,6 +8,7 @@ const usernameRoute = (prefix: string) => (pathname: string) =>
 
 const signInRedirectRoutes: ((pathname: string) => boolean)[] = [
   pathname => pathname === '/flashcards',
+  pathname => pathname === '/settings' || pathname === '/settings/profile',
   usernameRoute('/profile/'),
   usernameRoute('/diary/'),
 ];
