@@ -20,6 +20,10 @@ const PROFILE_RESULT_LIMIT = 10;
 const CONNECTIONS_PER_PAGE = 25;
 
 type ConnectionCursor = [acceptedAt: string, relatedProfileId: string];
+type ConnectionRow = Pick<Profile, 'id' | 'displayName' | 'username'> & {
+  acceptedAt: string;
+};
+type ProfileWithAccess = Profile & { canViewContent: boolean };
 
 interface WordLookupRow extends WordDefinition {
   isInUserList: boolean;
@@ -56,18 +60,31 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   return profile ?? null;
 });
 
+// The profile being viewed is aliased as p in each query.
+const canViewProfileContent = (viewerId: string | null) => {
+  if (viewerId === null) {
+    return sql`p.profile_is_public`;
+  }
+  return sql`(
+    p.profile_is_public or p.id = ${viewerId}::uuid or exists (
+      select 1 from public.profile_follows f
+      where f.followed_id = p.id and f.follower_id = ${viewerId}::uuid
+        and f.status = 'accepted'
+    )
+  )`;
+};
+
 export const getProfileByUsername = async (
-  username: string
-): Promise<Profile | null> => {
-  const [profile] = await sql<Profile[]>`
+  username: string,
+  viewerId: string | null
+): Promise<ProfileWithAccess | null> => {
+  const [profile] = await sql<ProfileWithAccess[]>`
     select
-      id,
-      display_name as "displayName",
-      username,
-      profile_is_public as "isPublic"
-    from public.profiles
-    where username = ${username.toLowerCase()}
-    limit 1
+      p.id, p.display_name as "displayName", p.username,
+      p.profile_is_public as "isPublic",
+      ${canViewProfileContent(viewerId)} as "canViewContent"
+    from public.profiles p
+    where p.username = ${username.toLowerCase()}
   `;
 
   return profile ?? null;
@@ -97,10 +114,11 @@ export const getProfilePageByUsername = async (
 };
 
 export const getProfileConnections = async (
-  profileId: string,
+  username: string,
   list: ConnectionList,
   cursor?: ConnectionCursor
-): Promise<ProfileConnectionsPage> => {
+): Promise<ProfileConnectionsPage | 'not-found' | 'private'> => {
+  const { user } = await getCurrentUser();
   const [ownerColumn, relatedColumn] =
     list === 'followers'
       ? [sql`f.followed_id`, sql`f.follower_id`]
@@ -109,31 +127,40 @@ export const getProfileConnections = async (
   const beforeCursor = cursor
     ? sql`and (f.accepted_at, ${relatedColumn}) < (${cursor[0]}::text::timestamptz, ${cursor[1]}::uuid)`
     : sql``;
-  const rows = await sql<
-    (Pick<Profile, 'id' | 'displayName' | 'username'> & {
-      cursor: ConnectionCursor;
-    })[]
-  >`
-    select p.id, p.display_name as "displayName", p.username,
-      json_build_array(f.accepted_at, ${relatedColumn}) as cursor
-    from public.profile_follows f
-    join public.profiles p on p.id = ${relatedColumn}
-    where ${ownerColumn} = ${profileId}::uuid and f.status = 'accepted'
-      ${beforeCursor}
-    order by f.accepted_at desc, ${relatedColumn} desc
-    limit ${CONNECTIONS_PER_PAGE + 1}
+
+  // A private list returns NULL. A visible list with no matching rows returns [].
+  const [profile] = await sql<{ connections: ConnectionRow[] | null }[]>`
+    select case when ${canViewProfileContent(user?.id ?? null)} then (
+      select coalesce(json_agg(connection), '[]'::json)
+      from (
+        select related.id, related.display_name as "displayName", related.username,
+          f.accepted_at as "acceptedAt"
+        from public.profile_follows f
+        join public.profiles related on related.id = ${relatedColumn}
+        where ${ownerColumn} = p.id and f.status = 'accepted' ${beforeCursor}
+        order by f.accepted_at desc, ${relatedColumn} desc
+        limit ${CONNECTIONS_PER_PAGE + 1}
+      ) connection
+    ) end as connections
+    from public.profiles p
+    where p.username = ${username.toLowerCase()}
   `;
+  if (!profile) {
+    return 'not-found';
+  }
+  const { connections } = profile;
+  if (connections === null) {
+    return 'private';
+  }
+
+  const last = connections[CONNECTIONS_PER_PAGE - 1];
   return {
-    profiles: rows
+    profiles: connections
       .slice(0, CONNECTIONS_PER_PAGE)
-      .map(({ id, displayName, username }) => ({
-        id,
-        displayName,
-        username,
-      })),
+      .map(({ id, displayName, username }) => ({ id, displayName, username })),
     nextCursor:
-      rows.length > CONNECTIONS_PER_PAGE
-        ? rows[CONNECTIONS_PER_PAGE - 1].cursor.join('~')
+      connections.length > CONNECTIONS_PER_PAGE
+        ? `${last.acceptedAt}~${last.id}`
         : null,
   };
 };
@@ -261,18 +288,25 @@ export const saveWordDefinition = async (
   return wordDefinition;
 };
 
-// Public diary ownership is independent of the authenticated viewer.
+const visibleDiary = (ownerId: string, viewerId: string | null) => sql`
+  uw.user_id = ${ownerId}::uuid and exists (
+    select 1 from public.profiles p
+    where p.id = ${ownerId}::uuid and ${canViewProfileContent(viewerId)}
+  )
+`;
+
 export const getUserWordsByQuery = async (
   ownerId: string,
   query: string,
   page: number
 ): Promise<UserWordListEntry[]> => {
+  const { user } = await getCurrentUser();
   const [data] = await sql<{ items: UserWordListEntry[] }[]>`
     with page_words as (
       select uw.id, uw.word_id, uw.added_at, w.word
       from public.user_words_list uw
       join public.words w on w.id = uw.word_id
-      where uw.user_id = ${ownerId} and ${savedWordPredicate(query)}
+      where ${visibleDiary(ownerId, user?.id ?? null)} and ${savedWordPredicate(query)}
       order by uw.added_at desc, uw.id desc
       limit ${ENTRIES_PER_PAGE} offset ${(page - 1) * ENTRIES_PER_PAGE}
     )
@@ -293,11 +327,12 @@ export const getUserWordsPages = async (
   ownerId: string,
   query: string
 ): Promise<number> => {
+  const { user } = await getCurrentUser();
   const [{ totalCount }] = await sql<{ totalCount: string }[]>`
     select count(*) as "totalCount"
     from public.user_words_list uw
     join public.words w on w.id = uw.word_id
-    where uw.user_id = ${ownerId} and ${savedWordPredicate(query)}
+    where ${visibleDiary(ownerId, user?.id ?? null)} and ${savedWordPredicate(query)}
   `;
   return Math.ceil(Number(totalCount) / ENTRIES_PER_PAGE);
 };

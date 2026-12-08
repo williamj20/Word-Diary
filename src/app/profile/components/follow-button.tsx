@@ -1,24 +1,47 @@
 'use client';
 
-import { followProfile, unfollowProfile } from '@/lib/actions/follow';
-import { UserRoundMinus, UserRoundPlus } from 'lucide-react';
+import {
+  cancelFollowRequest,
+  followProfile,
+  unfollowProfile,
+} from '@/lib/actions/follow';
+import type { ProfilePageData } from '@/types/profile';
+import { UserRoundMinus, UserRoundPlus, X } from 'lucide-react';
 import { useState, useTransition } from 'react';
+
+const controls = {
+  accepted: {
+    label: 'Unfollow',
+    Icon: UserRoundMinus,
+    action: unfollowProfile,
+  },
+  pending: { label: 'Cancel request', Icon: X, action: cancelFollowRequest },
+  public: { label: 'Follow', Icon: UserRoundPlus, action: followProfile },
+  private: {
+    label: 'Request to follow',
+    Icon: UserRoundPlus,
+    action: followProfile,
+  },
+};
 
 const FollowButton = ({
   targetId,
-  isFollowing,
+  status,
+  isPublic,
 }: {
   targetId: string;
-  isFollowing: boolean;
+  status: ProfilePageData['viewerFollowStatus'];
+  isPublic: boolean;
 }) => {
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
+  const { label, Icon, action } =
+    controls[status ?? (isPublic ? 'public' : 'private')];
 
   const handleClick = () => {
     setError('');
     startTransition(async () => {
       try {
-        const action = isFollowing ? unfollowProfile : followProfile;
         const { message } = await action(targetId);
         if (message) {
           setError(message);
@@ -31,16 +54,23 @@ const FollowButton = ({
 
   return (
     <>
-      <button
-        type="button"
-        disabled={isPending}
-        onClick={handleClick}
-        className="action-button action-button-secondary"
-      >
-        {isFollowing ? <UserRoundMinus /> : <UserRoundPlus />}
-        {isFollowing ? 'Unfollow' : 'Follow'}
-      </button>
-      {error && <p className="error-message col-span-full mt-3">{error}</p>}
+      <div className="flex items-center gap-3">
+        {status === 'pending' && (
+          <span className="text-sm font-semibold text-[var(--sage-dark)]">
+            Requested
+          </span>
+        )}
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={handleClick}
+          className="action-button action-button-secondary"
+        >
+          <Icon />
+          {label}
+        </button>
+      </div>
+      {error && <p className="error-message w-full">{error}</p>}
     </>
   );
 };

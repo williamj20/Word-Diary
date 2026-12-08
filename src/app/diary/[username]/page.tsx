@@ -15,6 +15,7 @@ import {
 } from '@/lib/diary-search-params';
 import { getCurrentUser } from '@/lib/session';
 import clsx from 'clsx';
+import { LockKeyhole } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -33,6 +34,73 @@ const DiaryPagination = async ({
   return <Pagination totalPages={totalPages} currentPage={currentPage} />;
 };
 
+const DiaryWords = ({
+  ownerId,
+  isOwnDiary,
+  query,
+  currentPage,
+}: {
+  ownerId: string;
+  isOwnDiary: boolean;
+  query: string;
+  currentPage: number;
+}) => (
+  <div className="relative mx-auto mt-6 w-full min-w-min max-w-7xl rounded-[2rem] border border-[var(--paper-muted)] bg-[var(--paper-card)] pb-4 pt-7 sm:mt-7 sm:pb-5 sm:pt-8">
+    <h3 className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-[1.5rem] border border-[var(--paper-muted)] bg-[var(--paper-soft)] px-3 py-1 text-center text-[0.625rem] font-bold uppercase whitespace-nowrap text-[var(--ink-muted)] sm:px-5 sm:py-1.5 sm:text-xs">
+      {isOwnDiary ? 'Your Saved Words' : 'Saved Words'}
+    </h3>
+    <div className="flex min-w-min flex-col items-center px-3 sm:px-4">
+      <div className="w-full max-w-6xl">
+        <div
+          className={clsx(
+            'grid min-h-11 items-center gap-2 sm:min-h-12 sm:gap-4',
+            isOwnDiary && 'grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]'
+          )}
+        >
+          <Suspense>
+            <div
+              className={clsx(
+                'min-w-0 w-full max-w-lg justify-self-center',
+                isOwnDiary && 'col-start-2'
+              )}
+            >
+              <SearchField key={ownerId} label="Search" />
+            </div>
+          </Suspense>
+          {isOwnDiary ? (
+            <div className="justify-self-end">
+              <AddWordModal />
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <Suspense
+        key={`${ownerId}-${query}-${currentPage}`}
+        fallback={<WordListSkeleton rows={ENTRIES_PER_PAGE} />}
+      >
+        <WordList
+          ownerId={ownerId}
+          isOwnDiary={isOwnDiary}
+          currentPage={currentPage}
+          query={query}
+        />
+      </Suspense>
+      <div className="w-full max-w-6xl">
+        <Suspense
+          key={`pagination-${ownerId}-${query}-${currentPage}`}
+          fallback={<div className="mt-4 h-9 sm:mt-5 sm:h-11" />}
+        >
+          <DiaryPagination
+            ownerId={ownerId}
+            query={query}
+            currentPage={currentPage}
+          />
+        </Suspense>
+      </div>
+    </div>
+  </div>
+);
+
 const DiaryPage = async ({
   params,
   searchParams,
@@ -40,12 +108,12 @@ const DiaryPage = async ({
   params: Promise<{ username: string }>;
   searchParams?: Promise<DiarySearchParams>;
 }) => {
-  const { username } = await params;
-  const [profile, { user: viewer }, search] = await Promise.all([
-    getProfileByUsername(username),
+  const [{ username }, { user: viewer }, search] = await Promise.all([
+    params,
     getCurrentUser(),
     searchParams,
   ]);
+  const profile = await getProfileByUsername(username, viewer?.id ?? null);
 
   if (!profile) {
     notFound();
@@ -71,60 +139,22 @@ const DiaryPage = async ({
           @{profile.username}
         </Link>
       </div>
-      <div className="relative mx-auto mt-6 w-full min-w-min max-w-7xl rounded-[2rem] border border-[var(--paper-muted)] bg-[var(--paper-card)] pb-4 pt-7 sm:mt-7 sm:pb-5 sm:pt-8">
-        <h3 className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-[1.5rem] border border-[var(--paper-muted)] bg-[var(--paper-soft)] px-3 py-1 text-center text-[0.625rem] font-bold uppercase whitespace-nowrap text-[var(--ink-muted)] sm:px-5 sm:py-1.5 sm:text-xs">
-          {isOwnDiary ? 'Your Saved Words' : 'Saved Words'}
-        </h3>
-        <div className="flex min-w-min flex-col items-center px-3 sm:px-4">
-          <div className="w-full max-w-6xl">
-            <div
-              className={clsx(
-                'grid min-h-11 items-center gap-2 sm:min-h-12 sm:gap-4',
-                isOwnDiary && 'grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]'
-              )}
-            >
-              <Suspense>
-                <div
-                  className={clsx(
-                    'min-w-0 w-full max-w-lg justify-self-center',
-                    isOwnDiary && 'col-start-2'
-                  )}
-                >
-                  <SearchField key={profile.id} label="Search" />
-                </div>
-              </Suspense>
-              {isOwnDiary ? (
-                <div className="justify-self-end">
-                  <AddWordModal />
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <Suspense
-            key={`${profile.id}-${query}-${currentPage}`}
-            fallback={<WordListSkeleton rows={ENTRIES_PER_PAGE} />}
-          >
-            <WordList
-              ownerId={profile.id}
-              isOwnDiary={isOwnDiary}
-              currentPage={currentPage}
-              query={query}
-            />
-          </Suspense>
-          <div className="w-full max-w-6xl">
-            <Suspense
-              key={`pagination-${profile.id}-${query}-${currentPage}`}
-              fallback={<div className="mt-4 h-9 sm:mt-5 sm:h-11" />}
-            >
-              <DiaryPagination
-                ownerId={profile.id}
-                query={query}
-                currentPage={currentPage}
-              />
-            </Suspense>
-          </div>
+      {profile.canViewContent ? (
+        <DiaryWords
+          ownerId={profile.id}
+          isOwnDiary={isOwnDiary}
+          currentPage={currentPage}
+          query={query}
+        />
+      ) : (
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 rounded-[2rem] border border-[var(--paper-muted)] bg-[var(--paper-card)] px-5 py-6 text-[var(--ink-muted)] sm:px-8">
+          <LockKeyhole
+            aria-hidden="true"
+            className="size-5 shrink-0 text-[var(--sage-dark)]"
+          />
+          <p>This diary is private.</p>
         </div>
-      </div>
+      )}
     </main>
   );
 };

@@ -3,6 +3,7 @@ import z from 'zod';
 export interface ProfileFormFields {
   displayName: string;
   username: string;
+  isPrivate: boolean;
 }
 
 export interface ProfileFormErrors {

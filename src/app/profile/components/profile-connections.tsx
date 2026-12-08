@@ -26,7 +26,7 @@ interface ConnectionRowsProps {
 }
 
 type ListState = ProfileConnectionsPage & {
-  status: 'loading' | 'ready' | 'error';
+  status: 'loading' | 'ready' | 'error' | 'private';
 };
 
 const ConnectionRows = ({
@@ -62,6 +62,12 @@ const ConnectionRows = ({
             cache: 'no-store',
           }
         );
+        if (response.status === 403) {
+          if (!controller.signal.aborted) {
+            setPage({ profiles: [], nextCursor: null, status: 'private' });
+          }
+          return;
+        }
         if (!response.ok) {
           throw new Error('Could not load connections.');
         }
@@ -131,6 +137,7 @@ const ConnectionRows = ({
             : 'Not following anyone yet.'}
         </p>
       )}
+      {status === 'private' && <p className="py-5">This profile is private.</p>}
       {status === 'error' && (
         <div className="py-4">
           <p className="error-message mb-3">Could not load {selectedTab}.</p>
@@ -228,30 +235,40 @@ const ProfileConnections = ({
   username,
   followerCount,
   followingCount,
+  canOpen,
 }: {
   username: string;
   followerCount: number;
   followingCount: number;
+  canOpen: boolean;
 }) => {
   const [selectedTab, setSelectedTab] = useState<ConnectionList | null>(null);
 
   return (
     <>
       <div className="mt-1 flex gap-4 whitespace-nowrap text-sm text-[var(--ink-muted)] sm:text-base">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setSelectedTab(tab.id)}
-            className="py-1 underline decoration-[var(--brass)] underline-offset-4 transition-colors duration-100 hover:text-[var(--sage-dark)] active:text-[var(--sage-dark)] active:duration-0"
-          >
-            {tab.id === 'followers'
+        {tabs.map(tab => {
+          const label =
+            tab.id === 'followers'
               ? `${followerCount} ${followerCount === 1 ? 'follower' : 'followers'}`
-              : `${followingCount} following`}
-          </button>
-        ))}
+              : `${followingCount} following`;
+          return canOpen ? (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSelectedTab(tab.id)}
+              className="py-1 underline decoration-[var(--brass)] underline-offset-4 transition-colors duration-100 hover:text-[var(--sage-dark)] active:text-[var(--sage-dark)] active:duration-0"
+            >
+              {label}
+            </button>
+          ) : (
+            <span key={tab.id} className="py-1">
+              {label}
+            </span>
+          );
+        })}
       </div>
-      {selectedTab && (
+      {canOpen && selectedTab && (
         <ConnectionsDialog
           username={username}
           selectedTab={selectedTab}

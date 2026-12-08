@@ -20,6 +20,7 @@ const saveProfile = async (
   const fields = {
     displayName: String(formData.get('displayName') ?? ''),
     username: String(formData.get('username') ?? ''),
+    isPrivate: mode === 'update' && formData.get('isPrivate') === 'on',
   };
 
   let profile: Profile | null;
@@ -68,15 +69,24 @@ const saveProfile = async (
         on conflict (id) do nothing
       `;
     } else {
-      const updatedProfiles = await sql`
-        update public.profiles
-        set display_name = ${displayName}, username = ${username}
-        where id = ${profileId}::uuid
-        returning id
-      `;
-      if (updatedProfiles.length !== 1) {
-        throw new Error('Profile update did not return exactly one row');
-      }
+      await sql.begin(async transaction => {
+        const updatedProfiles = await transaction`
+          update public.profiles
+          set display_name = ${displayName}, username = ${username},
+            profile_is_public = ${!fields.isPrivate}
+          where id = ${profileId}::uuid
+          returning id
+        `;
+        if (updatedProfiles.length !== 1) {
+          throw new Error('Profile update did not return exactly one row');
+        }
+        if (!fields.isPrivate) {
+          await transaction`
+            update public.profile_follows set status = 'accepted', accepted_at = now()
+            where followed_id = ${profileId}::uuid and status = 'pending'
+          `;
+        }
+      });
     }
   } catch (error) {
     if (

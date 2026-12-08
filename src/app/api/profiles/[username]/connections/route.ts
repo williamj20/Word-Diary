@@ -1,4 +1,4 @@
-import { getProfileByUsername, getProfileConnections } from '@/lib/data';
+import { getProfileConnections } from '@/lib/data';
 import { type NextRequest, NextResponse } from 'next/server';
 import z from 'zod';
 
@@ -43,14 +43,19 @@ export const GET = async (
 
   try {
     const { username } = await params;
-    const profile = await getProfileByUsername(username);
-    if (!profile) {
+    const page = await getProfileConnections(username, list, cursor?.data);
+    if (page === 'not-found') {
       return NextResponse.json(
         { error: 'Profile not found.' },
         { status: 404 }
       );
     }
-    const page = await getProfileConnections(profile.id, list, cursor?.data);
+    if (page === 'private') {
+      return NextResponse.json(
+        { error: 'This profile is private.' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
     return NextResponse.json(page, {
       headers: { 'Cache-Control': 'no-store' },
     });

@@ -1,4 +1,4 @@
-import { BookMarked, Mail, UserRound } from 'lucide-react';
+import { BookMarked, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import Link from 'next/link';
 
 import FollowButton from '@/app/profile/components/follow-button';
@@ -12,17 +12,24 @@ interface ProfileCardProps {
 
 const ProfileCard = ({ profile, viewer }: ProfileCardProps) => {
   const isOwnProfile = viewer?.id === profile.id;
-  const isFollowing = profile.viewerFollowStatus === 'accepted';
+  const canViewContent =
+    profile.isPublic ||
+    isOwnProfile ||
+    profile.viewerFollowStatus === 'accepted';
 
   return (
     <section className="profile-panel">
       <div className="profile-panel-header px-5 py-5 sm:px-8 sm:py-6">
         <div className="flex items-center gap-3">
           <div className="profile-panel-icon">
-            <UserRound className="h-5 w-5" />
+            {profile.isPublic ? (
+              <UserRound className="size-5" />
+            ) : (
+              <LockKeyhole className="size-5" />
+            )}
           </div>
           <h2 className="text-lg font-semibold text-[var(--ink)] sm:text-xl">
-            {isOwnProfile ? 'Your profile' : 'Profile'}
+            {isOwnProfile || profile.isPublic ? 'Profile' : 'Private profile'}
           </h2>
         </div>
       </div>
@@ -39,22 +46,35 @@ const ProfileCard = ({ profile, viewer }: ProfileCardProps) => {
             username={profile.username}
             followerCount={profile.followerCount}
             followingCount={profile.followingCount}
+            canOpen={canViewContent}
           />
         </div>
 
-        <div className="mt-5 grid grid-cols-[auto_1fr] items-start justify-items-start gap-x-3 sm:mt-6">
-          <Link
-            href={`/diary/${profile.username}`}
-            className="action-button action-button-primary"
-          >
-            <BookMarked />
-            View diary
-          </Link>
+        <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6">
+          {canViewContent ? (
+            <Link
+              href={`/diary/${profile.username}`}
+              className="action-button action-button-primary"
+            >
+              <BookMarked />
+              View diary
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="action-button action-button-secondary"
+              disabled
+            >
+              <LockKeyhole />
+              Private diary
+            </button>
+          )}
           {viewer && !isOwnProfile && (
             <FollowButton
               key={profile.id}
               targetId={profile.id}
-              isFollowing={isFollowing}
+              status={profile.viewerFollowStatus}
+              isPublic={profile.isPublic}
             />
           )}
         </div>

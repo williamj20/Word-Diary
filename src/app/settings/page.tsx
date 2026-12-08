@@ -21,7 +21,7 @@ const SettingsPage = async () => {
           <div>
             <h3 className="text-lg font-semibold sm:text-xl">Edit profile</h3>
             <p className="mt-1 text-sm text-[var(--ink-muted)] sm:text-base">
-              Change your display name and username.
+              Change your display name, username, and profile privacy.
             </p>
           </div>
           <ChevronRight className="size-5 shrink-0 text-[var(--sage-dark)]" />
