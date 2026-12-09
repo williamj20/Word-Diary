@@ -53,6 +53,7 @@ const FollowButton = ({
           setError(result.message);
         } else {
           setUnfollowDialogUsername(null);
+          // After a confirmed unfollow, use the new profile URL if the username changed.
           if (confirmedUnfollowRequest && result.username !== username) {
             router.replace(`/profile/${result.username}`);
           }
