@@ -1,7 +1,7 @@
 'use client';
 
 import AddWordDefinition from '@/app/diary/components/add-word-definition';
-import WordModal from '@/app/diary/components/word-modal';
+import ModalPanel from '@/components/modal-panel';
 import { getSignInHref } from '@/lib/redirect-to';
 import type {
   WordLookupResponse,
@@ -118,7 +118,7 @@ const WordLookupDialog = ({ onClose }: { onClose: () => void }) => {
   };
 
   return (
-    <WordModal title="Look up a word" className="max-w-4xl" onClose={onClose}>
+    <ModalPanel title="Look up a word" className="max-w-4xl" onClose={onClose}>
       <div className="mt-4 px-0.5 pt-1">
         <div className="flex min-w-min items-center gap-2 sm:gap-4">
           <input
@@ -200,7 +200,7 @@ const WordLookupDialog = ({ onClose }: { onClose: () => void }) => {
           />
         </div>
       </div>
-    </WordModal>
+    </ModalPanel>
   );
 };
 

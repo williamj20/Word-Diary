@@ -3,14 +3,19 @@ import clsx from 'clsx';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-interface WordModalProps {
+interface ModalPanelProps {
   title: string;
   className: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-const WordModal = ({ title, className, onClose, children }: WordModalProps) => (
+const ModalPanel = ({
+  title,
+  className,
+  onClose,
+  children,
+}: ModalPanelProps) => (
   <Modal
     ariaLabel={title}
     className={clsx(
@@ -40,4 +45,4 @@ const WordModal = ({ title, className, onClose, children }: WordModalProps) => (
   </Modal>
 );
 
-export default WordModal;
+export default ModalPanel;

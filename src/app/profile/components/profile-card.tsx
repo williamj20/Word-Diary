@@ -73,6 +73,7 @@ const ProfileCard = ({ profile, viewer }: ProfileCardProps) => {
             <FollowButton
               key={profile.id}
               targetId={profile.id}
+              username={profile.username}
               status={profile.viewerFollowStatus}
               isPublic={profile.isPublic}
             />

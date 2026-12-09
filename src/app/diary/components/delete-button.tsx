@@ -1,6 +1,6 @@
 'use client';
 
-import DeleteWordModal from '@/app/diary/components/delete-word-modal';
+import ConfirmationModal from '@/components/confirmation-modal';
 import type { MutationResult } from '@/lib/actions/diary';
 import { Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -41,14 +41,18 @@ const DeleteButton = ({
         <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
       </button>
 
-      <DeleteWordModal
-        word={word}
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        onConfirm={handleDelete}
-        isRemoving={isPending}
-        error={deleteError}
-      />
+      {showModal && (
+        <ConfirmationModal
+          title={`Remove "${word}"?`}
+          description="This will permanently remove this word from your list. This action cannot be undone."
+          confirmLabel="Delete"
+          pendingLabel="Deleting..."
+          onClose={() => setShowModal(false)}
+          onConfirm={handleDelete}
+          isPending={isPending}
+          error={deleteError}
+        />
+      )}
     </>
   );
 };

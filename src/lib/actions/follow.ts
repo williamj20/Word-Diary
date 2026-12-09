@@ -7,26 +7,29 @@ import { revalidatePath } from 'next/cache';
 
 type FollowAction = 'follow' | 'unfollow' | 'cancel';
 
-interface FollowResult {
-  message?: string;
-}
+type FollowResult =
+  | { status: 'success'; username: string }
+  | { status: 'confirmation-required'; username: string }
+  | { status: 'error'; message: string };
 
 const changeFollow = async (
   action: FollowAction,
-  targetId: string
+  targetId: string,
+  confirmedUnfollowRequest = false
 ): Promise<FollowResult> => {
   try {
     const viewer = await getCurrentProfile();
     if (!viewer) {
       return {
+        status: 'error',
         message: 'Please sign in with a completed profile to continue.',
       };
     }
     if (viewer.id === targetId) {
-      return { message: 'You cannot follow yourself.' };
+      return { status: 'error', message: 'You cannot follow yourself.' };
     }
 
-    const targetUsername = await sql.begin(async transaction => {
+    const result = await sql.begin<FollowResult>(async transaction => {
       // Serialize relationship changes with visibility changes and renames.
       const [target] = await transaction<
         Pick<Profile, 'username' | 'isPublic'>[]
@@ -35,7 +38,15 @@ const changeFollow = async (
         where id = ${targetId}::uuid for no key update
       `;
       if (!target) {
-        return null;
+        return { status: 'error', message: 'This profile is unavailable.' };
+      }
+
+      if (
+        action === 'unfollow' &&
+        !target.isPublic &&
+        !confirmedUnfollowRequest
+      ) {
+        return { status: 'confirmation-required', username: target.username };
       }
 
       if (action === 'follow') {
@@ -55,26 +66,30 @@ const changeFollow = async (
             and status = ${action === 'cancel' ? 'pending' : 'accepted'}
         `;
       }
-      return target.username;
+      return { status: 'success', username: target.username };
     });
 
-    if (targetUsername === null) {
-      return { message: 'This profile is unavailable.' };
+    if (result.status === 'success') {
+      revalidatePath(`/profile/${result.username}`);
+      revalidatePath(`/profile/${viewer.username}`);
     }
-    revalidatePath(`/profile/${targetUsername}`);
-    revalidatePath(`/profile/${viewer.username}`);
-    return {};
+    return result;
   } catch (error) {
     console.error(`Failed to ${action} profile follow`, error);
-    return { message: 'We could not save your change. Please try again.' };
+    return {
+      status: 'error',
+      message: 'We could not save your change. Please try again.',
+    };
   }
 };
 
 export const followProfile = async (targetId: string) =>
   changeFollow('follow', targetId);
 
-export const unfollowProfile = async (targetId: string) =>
-  changeFollow('unfollow', targetId);
+export const unfollowProfile = async (
+  targetId: string,
+  confirmedUnfollowRequest = false
+) => changeFollow('unfollow', targetId, confirmedUnfollowRequest);
 
 export const cancelFollowRequest = async (targetId: string) =>
   changeFollow('cancel', targetId);
