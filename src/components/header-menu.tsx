@@ -1,10 +1,15 @@
 'use client';
 
 import HeaderNavLink from '@/components/header-nav-link';
+import {
+  UnreadDot,
+  useNotificationFeed,
+} from '@/components/notification-provider';
 import { useHeaderMenu } from '@/hooks/use-header-menu';
 import { logout } from '@/lib/actions/auth';
 import { getSignInHref } from '@/lib/redirect-to';
 import {
+  Bell,
   BookMarked,
   LogIn,
   LogOut,
@@ -33,22 +38,27 @@ const GuestSignInLink = ({ closeMenu }: { closeMenu: () => void }) => {
 
 const HeaderMenu = ({
   username,
-  needsProfile,
+  viewerId,
 }: {
   username?: string;
-  needsProfile: boolean;
+  viewerId: string | null;
 }) => {
   const { detailsRef, closeMenu } = useHeaderMenu();
+  const feed = useNotificationFeed(viewerId);
 
   return (
     <details ref={detailsRef} className="relative justify-self-end">
       <summary
-        className="action-button action-button-secondary cursor-pointer list-none gap-1.5 px-3 py-1.5 text-xs md:size-11 md:p-0 [&::-webkit-details-marker]:hidden"
+        aria-label="Account menu"
+        className="action-button action-button-secondary relative cursor-pointer list-none gap-1.5 px-3 py-1.5 text-xs md:size-11 md:p-0 [&::-webkit-details-marker]:hidden"
         title="Account menu"
       >
         <Menu className="size-3.5 md:hidden" />
         <span className="md:hidden">Menu</span>
         <UserRound className="hidden size-5 md:block" />
+        {username && feed && (
+          <UnreadDot className="absolute -top-0.5 right-0.5" />
+        )}
       </summary>
       <div className="header-menu-panel">
         {username && (
@@ -98,6 +108,16 @@ const HeaderMenu = ({
         {username ? (
           <>
             <HeaderNavLink
+              href="/notifications"
+              section="/notifications"
+              inMenu
+              onClick={closeMenu}
+            >
+              <Bell />
+              Notifications
+              {feed && <UnreadDot className="ml-auto" />}
+            </HeaderNavLink>
+            <HeaderNavLink
               href="/settings"
               section="/settings"
               inMenu
@@ -113,7 +133,7 @@ const HeaderMenu = ({
               </button>
             </form>
           </>
-        ) : needsProfile ? (
+        ) : viewerId ? (
           <Link
             href="/onboarding/profile"
             className="header-menu-item"

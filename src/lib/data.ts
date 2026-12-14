@@ -1,3 +1,4 @@
+import type { Inbox, InboxSection } from '@/types/notification';
 import type {
   ConnectionList,
   Profile,
@@ -351,4 +352,49 @@ export const getFlashcardDeck = async (): Promise<WordDefinition[]> => {
     order by uw.added_at desc, uw.id desc
     limit 100
   `;
+};
+
+const unreadExists = (recipientId: string) => sql`exists (
+  select 1 from public.notifications where recipient_id = ${recipientId} and read_at is null
+)`;
+
+export const hasUnreadNotifications = async (recipientId: string) => {
+  const [row] = await sql<
+    { unread: boolean }[]
+  >`select ${unreadExists(recipientId)} as unread`;
+  return row.unread;
+};
+
+const notificationRows = (recipientId: string, section: InboxSection) => {
+  const occurredAt =
+    section === 'pending'
+      ? sql`n.created_at`
+      : sql`coalesce(n.decided_at, n.created_at)`;
+  return sql`(
+    select coalesce(json_agg(item order by item."occurredAt" desc, item.id desc), '[]')
+    from (
+      select n.id, n.notification_type as "notificationType", n.payload,
+        json_build_object('id', p.id, 'username', p.username, 'displayName', p.display_name) as actor,
+        ${occurredAt} as "occurredAt", n.read_at is not null as "isRead"
+      from public.notifications n join public.profiles p on p.id = n.actor_id
+      where n.recipient_id = ${recipientId} and n.notification_type = 'follow_request'
+        and ${section === 'pending' ? sql`n.payload ->> 'outcome' = 'pending'` : sql`n.payload ->> 'outcome' <> 'pending'`}
+      order by "occurredAt" desc, n.id desc
+      limit 25
+    ) item
+  )`;
+};
+
+// Both sections and the badge share one database snapshot.
+export const getNotificationInbox = async (
+  recipientId: string
+): Promise<{ unread: boolean; inbox: Inbox }> => {
+  const [{ unread, pending, notifications }] = await sql<
+    (Inbox & { unread: boolean })[]
+  >`
+    select ${unreadExists(recipientId)} as unread,
+      ${notificationRows(recipientId, 'pending')} as pending,
+      ${notificationRows(recipientId, 'notifications')} as notifications
+  `;
+  return { unread, inbox: { pending, notifications } };
 };

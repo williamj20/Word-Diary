@@ -10,9 +10,8 @@ const AppHeader = async ({
 }: {
   showNavigation?: boolean;
 }) => {
-  const profile = showNavigation ? await getCurrentProfile() : null;
-  const needsProfile =
-    showNavigation && !profile && Boolean((await getCurrentUser()).user);
+  const user = showNavigation ? (await getCurrentUser()).user : null;
+  const profile = user ? await getCurrentProfile() : null;
 
   return (
     <header className="mx-auto mb-8 mt-1 max-w-7xl sm:mb-10">
@@ -61,7 +60,7 @@ const AppHeader = async ({
         {showNavigation && (
           <HeaderMenu
             username={profile?.username}
-            needsProfile={needsProfile}
+            viewerId={user?.id ?? null}
           />
         )}
       </div>
