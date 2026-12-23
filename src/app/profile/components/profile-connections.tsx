@@ -1,17 +1,12 @@
 'use client';
 
 import Modal from '@/components/modal';
+import { useTabScroll } from '@/hooks/use-tab-scroll';
 import type { ConnectionList, ProfileConnectionsPage } from '@/types/profile';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
 import Link from 'next/link';
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useCallback, useEffect, useState } from 'react';
 
 const tabs = [
   { id: 'followers', label: 'Followers' },
@@ -29,20 +24,31 @@ type ListState = ProfileConnectionsPage & {
   status: 'loading' | 'ready' | 'error' | 'private';
 };
 
+const emptyLists = (status: 'loading' | 'private') => {
+  const page: ListState = { profiles: [], nextCursor: null, status };
+  return { followers: page, following: page };
+};
+
 const ConnectionRows = ({
   username,
   selectedTab,
   scroller,
   onNavigate,
 }: ConnectionRowsProps) => {
-  const [{ profiles, nextCursor, status }, setPage] = useState<ListState>({
-    profiles: [],
-    nextCursor: null,
-    status: 'loading',
-  });
+  const [pages, setPages] = useState(() => emptyLists('loading'));
+  const { profiles, nextCursor, status } = pages[selectedTab];
+  const setPage = useCallback(
+    (update: (page: ListState) => ListState) => {
+      setPages(previous => ({
+        ...previous,
+        [selectedTab]: update(previous[selectedTab]),
+      }));
+    },
+    [selectedTab]
+  );
   const loadBatch = useCallback(() => {
     setPage(page => ({ ...page, status: 'loading' }));
-  }, []);
+  }, [setPage]);
 
   useEffect(() => {
     if (status !== 'loading') {
@@ -64,7 +70,7 @@ const ConnectionRows = ({
         );
         if (response.status === 403) {
           if (!controller.signal.aborted) {
-            setPage({ profiles: [], nextCursor: null, status: 'private' });
+            setPages(emptyLists('private'));
           }
           return;
         }
@@ -87,7 +93,7 @@ const ConnectionRows = ({
     };
     void fetchBatch();
     return () => controller.abort();
-  }, [username, selectedTab, nextCursor, status]);
+  }, [username, selectedTab, nextCursor, status, setPage]);
 
   const observeNextBatch = useCallback(
     (sentinel: HTMLDivElement | null) => {
@@ -168,7 +174,7 @@ const ConnectionsDialog = ({
   onSelect: (tabId: ConnectionList) => void;
   onClose: () => void;
 }) => {
-  const scroller = useRef<HTMLDivElement>(null);
+  const { scroller, rememberPosition } = useTabScroll(selectedTab);
 
   return (
     <Modal
@@ -185,10 +191,10 @@ const ConnectionsDialog = ({
         </div>
         <div
           ref={scroller}
-          className="word-modal-content scrollbar-none @container [@media(min-height:24rem)]:scroll-pt-22"
+          className="word-modal-content scrollbar-none @container [overflow-anchor:none] [@media(min-height:14rem)]:scroll-pt-22"
         >
           <div className="word-modal-inner text-sm text-[var(--ink-muted)] sm:text-base">
-            <div className="top-0 min-w-max bg-[var(--paper-card)] [@media(min-height:24rem)]:sticky">
+            <div className="top-0 min-w-max bg-[var(--paper-card)] [@media(min-height:14rem)]:sticky">
               <h3 className="pr-8 text-xs/8 font-semibold whitespace-nowrap text-[var(--sage-dark)] sm:text-sm/8">
                 @{username}
               </h3>
@@ -200,12 +206,13 @@ const ConnectionsDialog = ({
                       type="button"
                       onClick={() => {
                         if (selectedTab !== tab.id) {
-                          scroller.current?.scrollTo(0, 0);
+                          rememberPosition();
+                          scroller.current?.scrollTo({ left: 0 });
                           onSelect(tab.id);
                         }
                       }}
                       className={clsx(
-                        'flex-1 border-b-2 px-3 py-2 font-semibold transition-colors duration-100 hover:bg-[var(--paper)] active:bg-[var(--paper)] active:duration-0',
+                        'flex-1 border-b-2 px-3 py-2 font-semibold transition-colors duration-100 hover:bg-[var(--paper)] active:bg-[var(--paper)] active:duration-0 [@media(min-height:14rem)]:-scroll-mt-22',
                         selectedTab === tab.id
                           ? 'border-[var(--sage-dark)] text-[var(--sage-dark)]'
                           : 'border-transparent'
@@ -218,7 +225,6 @@ const ConnectionsDialog = ({
               </div>
             </div>
             <ConnectionRows
-              key={selectedTab}
               username={username}
               selectedTab={selectedTab}
               scroller={scroller}

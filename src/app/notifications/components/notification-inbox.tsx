@@ -3,7 +3,7 @@
 import NotificationRow from '@/app/notifications/components/notification-row';
 import { useNotificationFeed } from '@/components/notification-provider';
 import { useInbox } from '@/hooks/use-inbox';
-import { useInboxScroll } from '@/hooks/use-inbox-scroll';
+import { useTabScroll } from '@/hooks/use-tab-scroll';
 import type { NotificationFeed } from '@/lib/notification-feed';
 import { inboxSections } from '@/types/notification';
 import clsx from 'clsx';
@@ -28,7 +28,7 @@ const InboxView = ({ feed }: { feed: NotificationFeed }) => {
     refresh,
     loadMore,
   } = useInbox(feed);
-  const { bar, panel, rememberPosition } = useInboxScroll(selected);
+  const { bar, panel, rememberPosition } = useTabScroll(selected);
 
   const failure = refreshFailed && (
     <p role="alert" className="error-message py-4">
