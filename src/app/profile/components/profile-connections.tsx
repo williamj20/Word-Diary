@@ -29,6 +29,16 @@ const emptyLists = (status: 'loading' | 'private') => {
   return { followers: page, following: page };
 };
 
+const ConnectionRowSkeleton = () => (
+  <li
+    aria-hidden="true"
+    className="grid auto-rows-[1lh] grid-cols-[40%] items-center py-3 first:grid-cols-[35%] even:grid-cols-[30%]"
+  >
+    <span className="h-3 rounded-full bg-[var(--paper-muted)] motion-safe:animate-pulse sm:h-3.5" />
+    <span className="h-2.5 w-2/3 rounded-full bg-[var(--paper-muted)] motion-safe:animate-pulse sm:h-3" />
+  </li>
+);
+
 const ConnectionRows = ({
   username,
   selectedTab,
@@ -37,6 +47,8 @@ const ConnectionRows = ({
 }: ConnectionRowsProps) => {
   const [pages, setPages] = useState(() => emptyLists('loading'));
   const { profiles, nextCursor, status } = pages[selectedTab];
+  const hasProfiles = profiles.length > 0;
+  const isLoading = status === 'loading';
   const setPage = useCallback(
     (update: (page: ListState) => ListState) => {
       setPages(previous => ({
@@ -79,6 +91,10 @@ const ConnectionRows = ({
         }
         const batch: ProfileConnectionsPage = await response.json();
         if (!controller.signal.aborted) {
+          // On short screens, the initial skeletons can scroll past the first row.
+          if (!nextCursor) {
+            scroller.current?.scrollTo({ top: 0 });
+          }
           setPage(page => ({
             profiles: [...page.profiles, ...batch.profiles],
             nextCursor: batch.nextCursor,
@@ -93,7 +109,7 @@ const ConnectionRows = ({
     };
     void fetchBatch();
     return () => controller.abort();
-  }, [username, selectedTab, nextCursor, status, setPage]);
+  }, [username, selectedTab, nextCursor, status, setPage, scroller]);
 
   const observeNextBatch = useCallback(
     (sentinel: HTMLDivElement | null) => {
@@ -117,7 +133,7 @@ const ConnectionRows = ({
 
   return (
     <>
-      {profiles.length > 0 && (
+      {(hasProfiles || isLoading) && (
         <ul className="divide-y divide-[var(--paper-muted)]">
           {profiles.map(({ id, username: connectionUsername, displayName }) => (
             <li key={id} className="py-3">
@@ -134,9 +150,16 @@ const ConnectionRows = ({
               </Link>
             </li>
           ))}
+          {isLoading &&
+            Array.from({ length: hasProfiles ? 1 : 3 }, (_, index) => (
+              <ConnectionRowSkeleton key={`skeleton-${index}`} />
+            ))}
         </ul>
       )}
-      {status === 'ready' && profiles.length === 0 && (
+      <span className="sr-only" role="status">
+        {isLoading ? `Loading ${hasProfiles ? 'more ' : ''}profiles` : ''}
+      </span>
+      {status === 'ready' && !hasProfiles && (
         <p className="py-5">
           {selectedTab === 'followers'
             ? 'No followers yet'
@@ -194,7 +217,7 @@ const ConnectionsDialog = ({
           className="word-modal-content scrollbar-none @container [overflow-anchor:none] [@media(min-height:14rem)]:scroll-pt-22"
         >
           <div className="word-modal-inner text-sm text-[var(--ink-muted)] sm:text-base">
-            <div className="top-0 min-w-max bg-[var(--paper-card)] [@media(min-height:14rem)]:sticky">
+            <div className="top-0 z-1 min-w-max bg-[var(--paper-card)] [@media(min-height:14rem)]:sticky">
               <h3 className="pr-8 text-xs/8 font-semibold whitespace-nowrap text-[var(--sage-dark)] sm:text-sm/8">
                 @{username}
               </h3>
