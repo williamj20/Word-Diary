@@ -3,12 +3,16 @@
 import { isAuthServiceUnavailable } from '@/lib/auth-errors';
 import sql from '@/lib/dbClient';
 import { getCurrentUser } from '@/lib/session';
-import {
-  notificationChangeSchema,
-  type NotificationChange,
-} from '@/types/notification';
+import { followDecisions } from '@/types/notification';
 import { revalidatePath } from 'next/cache';
 import z from 'zod';
+
+const notificationChangeSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('read'), isRead: z.boolean() }),
+  z.object({ action: z.literal('decide'), outcome: z.enum(followDecisions) }),
+]);
+
+export type NotificationChange = z.infer<typeof notificationChangeSchema>;
 
 export const changeNotification = async (
   expectedRecipientId: string,

@@ -1,12 +1,15 @@
-import type { Inbox } from '@/types/notification';
+import type { Inbox, InboxLimits } from '@/types/notification';
 
-/**
- * While /notifications is mounted, its inboxRefresh callback uses one GET to
- * update both inbox lists and the account menu’s unread dot. On unmount, the
- * page unregisters the callback and subsequent refreshes fetch only the dot.
- */
+interface InboxListener {
+  getLimits: () => InboxLimits;
+  onRefreshComplete: (inbox: Inbox | null) => void;
+}
+
+const endpoint = '/api/notifications/inbox';
+
 export class NotificationFeed {
-  private inboxRefresh: (() => Promise<void>) | null = null;
+  private inbox: InboxListener | null = null;
+  private refreshRequest: AbortController | null = null;
 
   constructor(
     readonly recipientId: string,
@@ -14,48 +17,58 @@ export class NotificationFeed {
     private readonly refreshRoute: () => void
   ) {}
 
-  registerInbox = (refresh: () => Promise<void>) => {
-    this.inboxRefresh = refresh;
+  registerInbox = (listener: InboxListener) => {
+    this.inbox = listener;
     void this.refresh();
     return () => {
-      if (this.inboxRefresh === refresh) {
-        this.inboxRefresh = null;
-      }
+      this.inbox = null;
     };
   };
 
-  read = async (view: 'badge' | 'inbox') => {
-    const url =
-      view === 'inbox'
-        ? '/api/notifications/inbox?view=inbox'
-        : '/api/notifications/inbox';
+  private read = async (signal: AbortSignal) => {
+    const limits = this.inbox?.getLimits();
+    const url = limits
+      ? `${endpoint}?view=inbox&pending=${limits.pending}&notifications=${limits.notifications}`
+      : endpoint;
     const response = await fetch(url, {
       headers: { 'Notification-Recipient': this.recipientId },
       cache: 'no-store',
+      signal,
     });
     if (response.status === 401 || response.status === 409) {
-      // Let the route resolve the current account and its notification provider.
-      this.refreshRoute();
-      return;
+      return null;
     }
     if (!response.ok) {
       throw new Error(`Notification GET returned HTTP ${response.status}`);
     }
     const data: { unread: boolean; inbox?: Inbox } = await response.json();
-    this.setUnread(data.unread);
-    return data.inbox;
+    return data;
   };
 
   refresh = async () => {
-    try {
-      if (this.inboxRefresh) {
-        await this.inboxRefresh();
-      } else {
-        await this.read('badge');
-      }
-    } catch (error) {
-      // Keep the last known badge until the next signal or reconnect.
-      console.error('Background notification refresh failed', error);
+    this.refreshRequest?.abort();
+    const request = new AbortController();
+    this.refreshRequest = request;
+
+    const result = await this.read(request.signal).catch((error: unknown) => ({
+      error,
+      inbox: null,
+    }));
+
+    if (request !== this.refreshRequest) {
+      return;
     }
+    this.refreshRequest = null;
+
+    // read() returns null when signed out (401) or the account has changed (409).
+    if (result === null) {
+      this.refreshRoute();
+    } else if ('error' in result) {
+      console.error('Background notification refresh failed', result.error);
+    } else {
+      this.setUnread(result.unread);
+    }
+
+    this.inbox?.onRefreshComplete(result?.inbox ?? null);
   };
 }

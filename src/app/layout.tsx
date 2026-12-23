@@ -23,7 +23,10 @@ const RootLayout = async ({
   return (
     <html lang="en">
       <body className={`${literata.variable} antialiased`}>
-        <div className="scrollbar-none min-h-dvh overflow-x-auto">
+        <div
+          data-root-scroller
+          className="scrollbar-none min-h-dvh overflow-x-auto"
+        >
           <div className="mx-auto w-fit min-w-[max(100%,var(--app-min-width))] px-3">
             {user ? (
               <NotificationProvider key={user.id} recipientId={user.id}>

@@ -1,216 +1,158 @@
 'use client';
 
+import NotificationRow from '@/app/notifications/components/notification-row';
 import { useNotificationFeed } from '@/components/notification-provider';
-import { changeNotification } from '@/lib/actions/notifications';
+import { useInbox } from '@/hooks/use-inbox';
+import { useInboxScroll } from '@/hooks/use-inbox-scroll';
 import type { NotificationFeed } from '@/lib/notification-feed';
-import type {
-  Inbox,
-  InboxNotification,
-  InboxSection,
-  NotificationChange,
-} from '@/types/notification';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { inboxSections } from '@/types/notification';
+import clsx from 'clsx';
 
-const timestamp = new Intl.DateTimeFormat('en', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'UTC',
-  timeZoneName: 'short',
-});
+const Loading = () => (
+  <p
+    role="status"
+    className="px-4 py-5 text-sm text-[var(--ink-muted)] sm:px-8 sm:py-6"
+  >
+    Loading notifications…
+  </p>
+);
 
-type ChangeHandler = (change: NotificationChange) => void;
+const InboxView = ({ feed }: { feed: NotificationFeed }) => {
+  const {
+    inbox,
+    selected,
+    setSelected,
+    loadingMore,
+    loadMoreFailed,
+    refreshFailed,
+    refresh,
+    loadMore,
+  } = useInbox(feed);
+  const { bar, panel, rememberPosition } = useInboxScroll(selected);
 
-const FollowRequest = ({
-  item,
-  onChange,
-}: {
-  item: InboxNotification;
-  onChange: ChangeHandler;
-}) => {
-  const name = (
-    <Link href={`/profile/${item.actor.username}`} className="auth-switch-link">
-      {item.actor.displayName}
-    </Link>
+  const failure = refreshFailed && (
+    <p role="alert" className="error-message py-4">
+      Could not refresh notifications.{' '}
+      <button className="auth-switch-link" type="button" onClick={refresh}>
+        Refresh
+      </button>
+    </p>
   );
-  return (
+
+  if (!inbox || !selected) {
+    return failure ? (
+      <div className="px-4 sm:px-8">{failure}</div>
+    ) : (
+      <Loading />
+    );
+  }
+
+  const { pendingCount } = inbox;
+  const requestsLabel =
+    pendingCount > 999 ? (
+      <>
+        <span aria-hidden>Requests (999+)</span>
+        <span className="sr-only">Requests ({pendingCount})</span>
+      </>
+    ) : (
+      `Requests (${pendingCount})`
+    );
+  const tab = inbox[selected];
+
+  const content = (
     <>
-      <p className="wrap-anywhere text-base leading-relaxed">
-        {item.payload.outcome === 'pending' ? (
-          <>{name} requested to follow you</>
-        ) : item.payload.outcome === 'accepted' ? (
-          <>{name}’s follow request was accepted</>
-        ) : (
-          <>You declined {name}’s follow request.</>
-        )}
-      </p>
-      {item.payload.outcome === 'pending' && (
-        <div className="mt-3 flex gap-2">
+      {failure}
+      {tab.items.length ? (
+        <ul className="divide-y divide-[var(--paper-muted)]">
+          {tab.items.map(item => (
+            <NotificationRow key={item.id} item={item} feed={feed} />
+          ))}
+        </ul>
+      ) : (
+        <p className="pt-5 text-sm text-[var(--ink-muted)]" role="status">
+          {selected === 'pending'
+            ? 'No pending requests.'
+            : 'No notifications yet.'}
+        </p>
+      )}
+      <span className="sr-only" role="status">
+        {loadingMore ? 'Loading older notifications…' : ''}
+      </span>
+      {tab.hasMore && (
+        <div className="pt-3 text-center">
+          {loadMoreFailed && (
+            <p className="error-message mb-3" role="alert">
+              Could not load older notifications.
+            </p>
+          )}
           <button
             type="button"
-            className="action-button action-button-primary min-h-10 px-4 py-1.5"
-            onClick={() => onChange({ action: 'decide', outcome: 'accepted' })}
+            disabled={loadingMore}
+            className="action-button action-button-secondary min-h-11 min-w-32"
+            onClick={loadMore}
           >
-            Accept
-          </button>
-          <button
-            type="button"
-            className="action-button action-button-secondary min-h-10 px-4 py-1.5"
-            onClick={() => onChange({ action: 'decide', outcome: 'declined' })}
-          >
-            Decline
+            {loadingMore
+              ? 'Loading…'
+              : loadMoreFailed
+                ? 'Try again'
+                : 'Load more'}
           </button>
         </div>
       )}
     </>
   );
-};
 
-const NotificationRow = ({
-  item,
-  feed,
-}: {
-  item: InboxNotification;
-  feed: NotificationFeed;
-}) => {
-  const [saveFailed, setSaveFailed] = useState(false);
-
-  const onChange = async (change: NotificationChange) => {
-    setSaveFailed(false);
-    try {
-      await changeNotification(feed.recipientId, item.id, change);
-      // The refresh also reconciles a signed-out or switched account.
-      void feed.refresh();
-    } catch {
-      setSaveFailed(true);
-    }
-  };
-
-  const readLabel = item.isRead ? 'Mark as unread' : 'Mark as read';
   return (
-    <li
-      data-notification={item.id}
-      className="flex items-start gap-2 border-[var(--paper-muted)] py-4 sm:gap-4"
-    >
-      <button
-        type="button"
-        aria-label={readLabel}
-        title={readLabel}
-        onClick={() => onChange({ action: 'read', isRead: !item.isRead })}
-        className="action-button action-button-secondary size-11 border-transparent p-0"
+    <>
+      <div
+        ref={bar}
+        role="group"
+        aria-label="Notifications"
+        className="sticky top-0 z-10 flex h-[var(--inbox-bar-height)] border-b border-[var(--paper-muted)] bg-[var(--paper-card)] px-3 text-sm font-semibold whitespace-nowrap text-[var(--ink-muted)] sm:px-8 sm:text-base"
       >
-        <span
-          aria-hidden
-          className={`size-3 rounded-full border-2 border-[var(--sage-dark)] ${item.isRead ? '' : 'bg-[var(--sage-dark)]'}`}
-        />
-      </button>
-      <div className="min-w-0 flex-1">
-        <time
-          dateTime={item.occurredAt}
-          className="mb-1 block text-xs text-[var(--ink-muted)]"
-        >
-          {timestamp.format(new Date(item.occurredAt))}
-        </time>
-        {item.notificationType === 'follow_request' && (
-          <FollowRequest item={item} onChange={onChange} />
-        )}
-        {saveFailed && (
-          <p role="alert" className="error-message mt-2">
-            Could not save your change. Please try again.
-          </p>
-        )}
+        {inboxSections.map(section => (
+          <button
+            key={section}
+            type="button"
+            id={`tab-${section}`}
+            aria-controls="notification-panel"
+            aria-pressed={section === selected}
+            onClick={() => {
+              rememberPosition();
+              setSelected(section);
+            }}
+            className="flex flex-1 -scroll-mt-[var(--inbox-bar-height)] items-center justify-center gap-1.5 border-b-2 border-transparent px-1 transition-colors duration-100 outline-offset-[-3px] hover:bg-[var(--paper)] active:bg-[var(--paper)] active:duration-0 aria-pressed:border-[var(--sage-dark)] aria-pressed:text-[var(--sage-dark)]"
+          >
+            {section === 'pending' ? requestsLabel : 'Activity'}
+            <span
+              className={clsx(
+                'size-2 rounded-full',
+                inbox[section].unread && 'bg-[var(--brass-dark)]'
+              )}
+            >
+              {inbox[section].unread && (
+                <span className="sr-only">Unread notifications</span>
+              )}
+            </span>
+          </button>
+        ))}
       </div>
-    </li>
+      {/* Leave enough scroll room to pin the tabs above short lists, accounting for the page's mb-8. */}
+      <section
+        ref={panel}
+        id="notification-panel"
+        aria-labelledby={`tab-${selected}`}
+        className="relative min-h-[calc(100dvh-var(--inbox-bar-height)-2rem)] px-4 pb-4 sm:px-8 sm:pb-6"
+      >
+        {content}
+      </section>
+    </>
   );
 };
-
-const sections = {
-  pending: 'Pending requests',
-  notifications: 'Notifications',
-} as const;
 
 const NotificationInbox = ({ recipientId }: { recipientId: string }) => {
   const feed = useNotificationFeed(recipientId);
-  const [inbox, setInbox] = useState<Inbox | null>(null);
-  const [refreshFailed, setRefreshFailed] = useState(false);
-
-  useEffect(() => {
-    if (!feed) {
-      return;
-    }
-    return feed.registerInbox(async () => {
-      try {
-        const rows = await feed.read('inbox');
-        if (rows) {
-          setInbox(rows);
-          setRefreshFailed(false);
-        }
-      } catch {
-        setRefreshFailed(true);
-      }
-    });
-  }, [feed]);
-
-  if (!feed || (inbox === null && !refreshFailed)) {
-    return (
-      <p
-        role="status"
-        className="px-4 py-5 text-sm text-[var(--ink-muted)] sm:px-8 sm:py-6"
-      >
-        Loading notifications…
-      </p>
-    );
-  }
-  return (
-    <div className="px-4 sm:px-8">
-      {refreshFailed && (
-        <p role="alert" className="error-message my-4">
-          Could not refresh notifications.{' '}
-          <button
-            className="auth-switch-link"
-            type="button"
-            onClick={() => {
-              setRefreshFailed(false);
-              void feed.refresh();
-            }}
-          >
-            Refresh
-          </button>
-        </p>
-      )}
-      {inbox &&
-        (Object.keys(sections) as InboxSection[]).map(section => (
-          <section
-            aria-labelledby={`heading-${section}`}
-            key={section}
-            className="border-[var(--paper-muted)] py-5 first-of-type:border-b sm:py-6"
-          >
-            <h3
-              id={`heading-${section}`}
-              className="mb-2 text-xl font-semibold text-[var(--sage-dark)] sm:text-2xl"
-            >
-              {sections[section]}
-            </h3>
-            {inbox[section].length ? (
-              <ul className="divide-y divide-[var(--paper-muted)]">
-                {inbox[section].map(item => (
-                  <NotificationRow key={item.id} item={item} feed={feed} />
-                ))}
-              </ul>
-            ) : (
-              <p className="py-2 text-sm text-[var(--ink-muted)]">
-                {section === 'pending'
-                  ? 'No pending requests.'
-                  : 'No notifications yet.'}
-              </p>
-            )}
-          </section>
-        ))}
-    </div>
-  );
+  return feed ? <InboxView feed={feed} /> : <Loading />;
 };
 
 export default NotificationInbox;

@@ -258,6 +258,15 @@ body {
 }
 
 @layer utilities {
+  /* Pin inbox tabs to the page scroller and keep its pixel offset on live updates. */
+  [data-root-scroller]:has([data-notification-inbox]) {
+    --inbox-bar-height: 3rem;
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-padding-top: var(--inbox-bar-height);
+    overflow-anchor: none;
+  }
+
   /* Root page scroller and dialog bodies retain native scrolling. */
   .scrollbar-none {
     scrollbar-width: none;

@@ -1,24 +1,34 @@
-import z from 'zod';
+export const NOTIFICATION_PAGE_SIZE = 25;
+export const MAX_INBOX_LIMIT = 100;
 
-export type InboxSection = 'pending' | 'notifications';
+export const inboxSections = ['pending', 'notifications'] as const;
+export type InboxSection = (typeof inboxSections)[number];
 
-const followDecisionSchema = z.enum(['accepted', 'declined']);
-export type FollowDecision = z.infer<typeof followDecisionSchema>;
+export const followDecisions = ['accepted', 'declined'] as const;
+export type FollowDecision = (typeof followDecisions)[number];
 
 export interface InboxNotification {
   id: string;
   notificationType: 'follow_request';
   payload: { outcome: 'pending' | FollowDecision };
-  actor: { id: string; username: string; displayName: string };
+  actor: { username: string; displayName: string };
   occurredAt: string;
   isRead: boolean;
 }
 
-export type Inbox = Record<InboxSection, InboxNotification[]>;
+export type InboxLimits = Record<InboxSection, number>;
 
-export const notificationChangeSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('read'), isRead: z.boolean() }),
-  z.object({ action: z.literal('decide'), outcome: followDecisionSchema }),
-]);
+export interface InboxSectionData {
+  items: InboxNotification[];
+  hasMore: boolean;
+  unread: boolean;
+}
 
-export type NotificationChange = z.infer<typeof notificationChangeSchema>;
+export type Inbox = Record<InboxSection, InboxSectionData> & {
+  pendingCount: number;
+};
+
+export interface InboxResponse {
+  unread: boolean;
+  inbox: Inbox;
+}

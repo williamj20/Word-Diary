@@ -5,8 +5,8 @@ import { requireSignedInProfile } from '@/lib/auth';
 const NotificationsPage = async () => {
   const profile = await requireSignedInProfile('/notifications');
   return (
-    <main className="mx-auto mb-8 w-full max-w-3xl">
-      <div className="profile-panel min-w-0">
+    <main data-notification-inbox className="mx-auto mb-8 w-full max-w-3xl">
+      <div className="profile-panel min-w-0 overflow-clip">
         <div className="profile-panel-header flex items-center gap-3 px-5 py-5 sm:px-8 sm:py-6">
           <div className="profile-panel-icon">
             <Bell className="size-5" />

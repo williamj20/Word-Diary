@@ -1,4 +1,10 @@
-import type { Inbox, InboxSection } from '@/types/notification';
+import {
+  MAX_INBOX_LIMIT,
+  type InboxLimits,
+  type InboxResponse,
+  type InboxSection,
+  type InboxSectionData,
+} from '@/types/notification';
 import type {
   ConnectionList,
   Profile,
@@ -365,36 +371,79 @@ export const hasUnreadNotifications = async (recipientId: string) => {
   return row.unread;
 };
 
-const notificationRows = (recipientId: string, section: InboxSection) => {
+const inboxSectionFilter = (recipientId: string, section: InboxSection) => sql`
+  n.recipient_id = ${recipientId} and n.notification_type = 'follow_request'
+  and ${section === 'pending' ? sql`n.payload ->> 'outcome' = 'pending'` : sql`n.payload ->> 'outcome' <> 'pending'`}
+`;
+
+const sectionQuery = (
+  recipientId: string,
+  section: InboxSection,
+  limit: number
+) => {
+  const filter = inboxSectionFilter(recipientId, section);
   const occurredAt =
     section === 'pending'
       ? sql`n.created_at`
       : sql`coalesce(n.decided_at, n.created_at)`;
-  return sql`(
-    select coalesce(json_agg(item order by item."occurredAt" desc, item.id desc), '[]')
+  // Limit the rows before joining profiles. The extra row tells us if more exist.
+  const items = sql`(
+    select coalesce(json_agg(json_build_object(
+      'id', item.id, 'notificationType', item.notification_type, 'payload', item.payload,
+      'actor', json_build_object('username', p.username, 'displayName', p.display_name),
+      'occurredAt', item.occurred_at, 'isRead', item.read_at is not null
+    ) order by item.occurred_at desc, item.id desc), '[]'::json)
     from (
-      select n.id, n.notification_type as "notificationType", n.payload,
-        json_build_object('id', p.id, 'username', p.username, 'displayName', p.display_name) as actor,
-        ${occurredAt} as "occurredAt", n.read_at is not null as "isRead"
-      from public.notifications n join public.profiles p on p.id = n.actor_id
-      where n.recipient_id = ${recipientId} and n.notification_type = 'follow_request'
-        and ${section === 'pending' ? sql`n.payload ->> 'outcome' = 'pending'` : sql`n.payload ->> 'outcome' <> 'pending'`}
-      order by "occurredAt" desc, n.id desc
-      limit 25
-    ) item
+      select n.id, n.notification_type, n.payload, n.actor_id, n.read_at,
+        ${occurredAt} as occurred_at
+      from public.notifications n
+      where ${filter}
+      order by occurred_at desc, n.id desc
+      limit ${Math.min(limit + 1, MAX_INBOX_LIMIT)}
+    ) item join public.profiles p on p.id = item.actor_id
+  )`;
+
+  return sql`json_build_object(
+    'unread', exists (
+      select 1 from public.notifications n where ${filter} and n.read_at is null
+    ),
+    'items', ${items}
   )`;
 };
 
-// Both sections and the badge share one database snapshot.
+type SectionRows = Pick<InboxSectionData, 'items' | 'unread'>;
+
+const formatSection = (
+  { items, unread }: SectionRows,
+  limit: number
+): InboxSectionData => ({
+  items: items.slice(0, limit),
+  hasMore: items.length > limit,
+  unread,
+});
+
+// Both sections, counts and the badge share one database snapshot.
 export const getNotificationInbox = async (
-  recipientId: string
-): Promise<{ unread: boolean; inbox: Inbox }> => {
-  const [{ unread, pending, notifications }] = await sql<
-    (Inbox & { unread: boolean })[]
+  recipientId: string,
+  limits: InboxLimits
+): Promise<InboxResponse> => {
+  const [row] = await sql<
+    (Record<InboxSection, SectionRows> & {
+      pendingCount: number;
+      unread: boolean;
+    })[]
   >`
     select ${unreadExists(recipientId)} as unread,
-      ${notificationRows(recipientId, 'pending')} as pending,
-      ${notificationRows(recipientId, 'notifications')} as notifications
+      (select count(*)::int from public.notifications n where ${inboxSectionFilter(recipientId, 'pending')}) as "pendingCount",
+      ${sectionQuery(recipientId, 'pending', limits.pending)} as pending,
+      ${sectionQuery(recipientId, 'notifications', limits.notifications)} as notifications
   `;
-  return { unread, inbox: { pending, notifications } };
+  return {
+    unread: row.unread,
+    inbox: {
+      pendingCount: row.pendingCount,
+      pending: formatSection(row.pending, limits.pending),
+      notifications: formatSection(row.notifications, limits.notifications),
+    },
+  };
 };
